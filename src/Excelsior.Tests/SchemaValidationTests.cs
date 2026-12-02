@@ -1,7 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Validation;
-
 /// <summary>
 /// Holds every checked-in snapshot to the schema Excel and Word enforce.
 /// </summary>

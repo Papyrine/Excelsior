@@ -12,6 +12,7 @@ global using DocumentFormat.OpenXml;
 global using DocumentFormat.OpenXml.Packaging;
 global using DocumentFormat.OpenXml.Spreadsheet;
 global using Excelsior;
+global using JetBrains.Annotations;
 global using OpenXmlKit;
 // Colour is the one thing wanted out of OpenXmlKit.Word, and Color here is already the
 // spreadsheet one.

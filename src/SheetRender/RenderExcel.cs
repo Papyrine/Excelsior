@@ -1,5 +1,4 @@
-﻿using TUnit.Core.Executors;
-using Application = Microsoft.Office.Interop.Excel.Application;
+﻿using Application = Microsoft.Office.Interop.Excel.Application;
 
 [STAThreadExecutor]
 public class RenderExcel

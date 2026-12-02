@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
 // Excel ignores the number format of a boolean cell and shows TRUE or FALSE whatever it says. So a

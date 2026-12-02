@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
 // The metadata that maps columns to properties, and says a sheet has a banner, is keyed by the

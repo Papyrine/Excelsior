@@ -1,5 +1,3 @@
-using System.IO.Compression;
-
 // Compares two packages entry by entry: same names in the same order, same bytes in each.
 // The raw zip bytes are not compared because a zip entry is stamped with the wall clock at
 // two second resolution, which is not what these tests are about and would make them flaky.

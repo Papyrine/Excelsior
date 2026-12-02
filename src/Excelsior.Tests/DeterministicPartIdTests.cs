@@ -120,8 +120,8 @@ public class DeterministicPartIdTests
             return builder;
         });
 
-        using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(new MemoryStream(bytes), false);
-        var errors = new DocumentFormat.OpenXml.Validation.OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365)
+        using var document = SpreadsheetDocument.Open(new MemoryStream(bytes), false);
+        var errors = new OpenXmlValidator(FileFormatVersions.Microsoft365)
             .Validate(document)
             .Select(_ => _.Description)
             .ToList();

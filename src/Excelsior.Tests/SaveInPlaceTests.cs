@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-
 public class SaveInPlaceTests
 {
     static BookBuilder Builder()

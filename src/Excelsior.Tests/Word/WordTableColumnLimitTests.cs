@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 // Word holds at most 63 columns in a table and does not open a document with a wider one. The
