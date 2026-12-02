@@ -190,7 +190,7 @@ builder.AddSheet(data);
 var stream = new MemoryStream();
 await builder.ToStream(stream);
 ```
-<sup><a href='/src/Excelsior.Tests/Saving.cs#L11-L19' title='Snippet source file'>snippet source</a> | <a href='#snippet-ToStream' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/Saving.cs#L10-L18' title='Snippet source file'>snippet source</a> | <a href='#snippet-ToStream' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -206,7 +206,7 @@ builder.AddSheet(data);
 
 var bytes = await builder.ToBytes();
 ```
-<sup><a href='/src/Excelsior.Tests/Saving.cs#L29-L36' title='Snippet source file'>snippet source</a> | <a href='#snippet-ToBytes' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/Saving.cs#L28-L35' title='Snippet source file'>snippet source</a> | <a href='#snippet-ToBytes' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -222,7 +222,7 @@ builder.AddSheet(data);
 
 var stream = await builder.ToMemoryStream();
 ```
-<sup><a href='/src/Excelsior.Tests/Saving.cs#L46-L53' title='Snippet source file'>snippet source</a> | <a href='#snippet-ToMemoryStream' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/Saving.cs#L45-L52' title='Snippet source file'>snippet source</a> | <a href='#snippet-ToMemoryStream' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -477,7 +477,7 @@ if (!result)
     }
 }
 ```
-<sup><a href='/src/Excelsior.Tests/Reading/BookReaderErrorTests.cs#L58-L73' title='Snippet source file'>snippet source</a> | <a href='#snippet-BookReaderTryConvert' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/Reading/BookReaderErrorTests.cs#L57-L72' title='Snippet source file'>snippet source</a> | <a href='#snippet-BookReaderTryConvert' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -1299,7 +1299,7 @@ builder.AddSheet(SampleData.Employees())
 
 using var book = await builder.Build();
 ```
-<sup><a href='/src/Excelsior.Tests/NoteTests.cs#L9-L17' title='Snippet source file'>snippet source</a> | <a href='#snippet-Note' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/NoteTests.cs#L6-L14' title='Snippet source file'>snippet source</a> | <a href='#snippet-Note' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 Notes work on every sheet kind (data-bound, dictionary, and template) and combine freely with [protection](#protection) and [validation](#input-hints-and-error-messages).
@@ -1318,7 +1318,7 @@ builder.AddSheet(SampleData.Employees())
 
 using var book = await builder.Build();
 ```
-<sup><a href='/src/Excelsior.Tests/BannerTests.cs#L15-L23' title='Snippet source file'>snippet source</a> | <a href='#snippet-Banner' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/BannerTests.cs#L13-L21' title='Snippet source file'>snippet source</a> | <a href='#snippet-Banner' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 By default the banner and header are frozen together, so the instructions stay visible while scrolling. Pass `freeze: false` to leave the top of the sheet unpinned — Excel can only freeze contiguous rows from the top, so a scrolling banner means the header scrolls with it.
@@ -1342,7 +1342,7 @@ builder.AddSheet(SampleData.Employees())
                 new Text("complete every highlighted field.")));
     });
 ```
-<sup><a href='/src/Excelsior.Tests/BannerTests.cs#L33-L47' title='Snippet source file'>snippet source</a> | <a href='#snippet-BannerRichText' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/BannerTests.cs#L31-L45' title='Snippet source file'>snippet source</a> | <a href='#snippet-BannerRichText' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 Banners work on every sheet kind (data-bound, dictionary, and template). The banner row count is recorded in the workbook's column metadata, so `BookReader` skips past it automatically and a bannered sheet round-trips cleanly.
@@ -1367,7 +1367,7 @@ builder.AddSheet(SampleData.Employees());
 
 using var book = await builder.Build();
 ```
-<sup><a href='/src/Excelsior.Tests/PrintSetupTests.cs#L10-L24' title='Snippet source file'>snippet source</a> | <a href='#snippet-Print' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/PrintSetupTests.cs#L8-L22' title='Snippet source file'>snippet source</a> | <a href='#snippet-Print' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 A sheet's own `.Print(...)` replaces the book's setup for that sheet. It works on every sheet kind (data-bound, dictionary, and template). Members left `null` keep Excel's defaults.
@@ -3234,7 +3234,7 @@ using (var doc = WordprocessingDocument.Create(stream, WordprocessingDocumentTyp
     var body = mainPart.Document.Body!;
     body.Append(table);
 ```
-<sup><a href='/src/Excelsior.Tests/Word/WordTableBuilderTests.cs#L12-L26' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordTableUsage' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/Word/WordTableBuilderTests.cs#L10-L24' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordTableUsage' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 Column configuration (headings, ordering, render, etc.) works the same as with `BookBuilder`:
@@ -3274,7 +3274,7 @@ var builder = new WordTableBuilder<Employee>(
         _.Font.Underline = true;
     });
 ```
-<sup><a href='/src/Excelsior.Tests/Word/WordTableBuilderTests.cs#L224-L237' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordTableHeadingStyle' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/Word/WordTableBuilderTests.cs#L222-L235' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordTableHeadingStyle' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 A per-column `HeadingStyle` on `ColumnConfig` composes on top of the table-level style, so individual headers can override or extend the shared look:
@@ -3289,7 +3289,7 @@ var builder = new WordTableBuilder<Employee>(
         _ => _.Name,
         _ => _.HeadingStyle = cell => cell.BackgroundColor = "FF0000");
 ```
-<sup><a href='/src/Excelsior.Tests/Word/WordTableBuilderTests.cs#L245-L254' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordTableColumnHeadingStyle' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/Word/WordTableBuilderTests.cs#L243-L252' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordTableColumnHeadingStyle' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 Colors accept a leading `#` (e.g. `"#4472C4"`) and it will be stripped before being written to OpenXml.
@@ -3310,7 +3310,7 @@ var builder = new WordTableBuilder<Employee>(
         _.Font.Name = "Arial";
     });
 ```
-<sup><a href='/src/Excelsior.Tests/Word/WordTableBuilderTests.cs#L743-L753' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordTableBodyStyle' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/Word/WordTableBuilderTests.cs#L741-L751' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordTableBodyStyle' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 A per-column `CellStyle` on `ColumnConfig` composes on top, and — because it receives the model and value — can style cells conditionally (e.g. bold a salary over a threshold, shade a status cell). Font and alignment are written to the cell's runs/paragraph; background and vertical alignment to the cell properties.
@@ -3331,7 +3331,7 @@ var builder = new WordTableBuilder<Employee>(SampleData.Employees())
     .HeadingParagraphStyle("TBLHeading")
     .BodyParagraphStyle("TBLText");
 ```
-<sup><a href='/src/Excelsior.Tests/Word/WordTableBuilderTests.cs#L844-L850' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordTableParagraphStyles' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/Word/WordTableBuilderTests.cs#L842-L848' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordTableParagraphStyles' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 Unlike the run-level `headingStyle`/`bodyStyle` callbacks, a paragraph style is applied to **every** cell paragraph — including `IsHtml` and `Link` cells — so the style's font, size, and spacing reach all content. The referenced style ids must exist in the host document's styles part. This is the cleanest way to brand an Excelsior table from a template: define the look once as `TBLHeading`/`TBLText` (or any names) and point the table at them.
@@ -3348,7 +3348,7 @@ var table = new WordTableBuilder<Employee>([])
     .TableStyle("LinedColumns")
     .Build(mainPart);
 ```
-<sup><a href='/src/Excelsior.Tests/Word/WordTableBuilderTests.cs#L365-L371' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordTableStyle' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/Word/WordTableBuilderTests.cs#L363-L369' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordTableStyle' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 `TableGrid` is inserted into the host's styles part when it is missing, because it is a Word built-in with a known definition. A template's own style is not: it must already be defined there, since inventing a definition for it would style the table as something other than what the template says. Column widths are unaffected — the style drives borders and margins, the columns drive layout, and the two compose.
@@ -3385,7 +3385,7 @@ var table = new WordTableBuilder<Reading>(readings)
         isHtml: true)
     .Build(mainPart);
 ```
-<sup><a href='/src/Excelsior.Tests/Word/WordRowMergeTests.cs#L161-L171' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordRowMerge' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/Word/WordRowMergeTests.cs#L160-L170' title='Snippet source file'>snippet source</a> | <a href='#snippet-WordRowMerge' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 `when` picks the rows that merge; every other row is untouched. `after` names the last column that keeps its own cell on a merged row — the one that identifies it, typically — anchored to the property rather than a position, so reordering columns cannot quietly move the boundary. Every column after it becomes one cell spanning the rest of the row, saying whatever `content` returns for that row.
