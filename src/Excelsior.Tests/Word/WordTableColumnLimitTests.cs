@@ -99,7 +99,7 @@ public class WordTableColumnLimitTests
             await Assert.That(row.Elements<TableCell>().Count()).IsEqualTo(63);
         }
 
-        var errors = new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2013).Validate(table);
+        var errors = new OpenXmlValidator(FileFormatVersions.Office2013).Validate(table);
         await Assert.That(errors).IsEmpty();
     }
 
@@ -191,7 +191,7 @@ public class WordTableColumnLimitTests
         await builder.ToStream(stream);
         stream.Position = 0;
 
-        using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(stream, false);
+        using var document = SpreadsheetDocument.Open(stream, false);
         var headerRow = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
             .Descendants<DocumentFormat.OpenXml.Spreadsheet.Row>()
             .First();
