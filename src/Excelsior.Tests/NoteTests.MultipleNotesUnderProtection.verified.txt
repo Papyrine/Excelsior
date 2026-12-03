@@ -81,7 +81,7 @@
             Validation: {
               Type: date,
               Operator: between,
-              Min: 1899-12-31,
+              Min: 1900-01-01,
               Max: 9999-12-31,
               AllowBlank: true,
               ShowInputMessage: true,
