@@ -360,7 +360,7 @@ public static class ExcelsiorReaders
         {
             try
             {
-                value = DateTime.FromOADate(oa);
+                value = ExcelDate.FromSerial(oa);
                 return true;
             }
             catch (ArgumentException)

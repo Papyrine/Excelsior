@@ -46,6 +46,21 @@ public static partial class ValueRenderer
         }
     } = "HH:mm:ss";
 
+    /// <summary>
+    /// What to write in place of a <see cref="DateTime"/> or <see cref="DateOnly"/> before
+    /// 1900-01-01, which Excel cannot show as a date. Defaults to
+    /// <see cref="UnrepresentableDate.Throw"/>.
+    /// </summary>
+    public static UnrepresentableDate UnrepresentableDates
+    {
+        internal get;
+        set
+        {
+            ThrowIfBookBuilderUsed();
+            field = value;
+        }
+    } = UnrepresentableDate.Throw;
+
     internal static string DefaultFormatFor(TemporalKind kind) =>
         kind switch
         {

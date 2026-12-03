@@ -75,7 +75,7 @@
             Validation: {
               Type: date,
               Operator: between,
-              Min: 1900-01-01,
+              Min: 1899-12-31,
               Max: 9999-12-31,
               AllowBlank: false,
               ShowInputMessage: true,
@@ -99,7 +99,7 @@ yyyy-MM-dd HH:mm:ss,
             Validation: {
               Type: date,
               Operator: between,
-              Min: 1900-01-01,
+              Min: 1899-12-31,
               Max: 9999-12-31,
               AllowBlank: false,
               ShowInputMessage: true,

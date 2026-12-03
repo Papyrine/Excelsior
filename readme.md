@@ -2880,6 +2880,28 @@ static void CustomDateFormats()
 <img src="/src/StaticSettingsTests/DateFormats.Test_Sheet1.png">
 
 
+### Dates before 1900
+
+Excel's earliest date is 1900-01-01, where .NET's is 0001-01-01. Writing a `DateTime` or `DateOnly` before 1900 throws by default. `ValueRenderer.UnrepresentableDates` sets what is written in its place:
+
+ * `UnrepresentableDate.Throw`: throw (the default).
+ * `UnrepresentableDate.Blank`: leave the cell blank.
+ * `UnrepresentableDate.Formatted`: write the date as text, using the column's date format. A reader takes the text back as the date, but Excel does not sort, filter or calculate with it as one.
+ * `UnrepresentableDate.Text("Unknown")`: write fixed text.
+ * `UnrepresentableDate.Custom(_ => ...)`: write the text a delegate returns, or leave the cell blank where it returns null.
+
+<!-- snippet: UnrepresentableDatesInit -->
+<a id='snippet-UnrepresentableDatesInit'></a>
+```cs
+static void WriteUnrepresentableDatesAsText() =>
+    ValueRenderer.UnrepresentableDates = UnrepresentableDate.Formatted;
+```
+<sup><a href='/src/StaticSettingsTests/UnrepresentableDates.cs#L14-L19' title='Snippet source file'>snippet source</a> | <a href='#snippet-UnrepresentableDatesInit' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+Excel also counts 1900 as a leap year, so its serial numbers for 1900-01-01 to 1900-02-28 are one less than .NET's OLE Automation dates. Excelsior allows for this on both write and read, so those dates show and read back as written.
+
+
 ### Filters
 
 By default, auto-filter is enabled on all columns.

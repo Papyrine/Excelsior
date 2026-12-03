@@ -377,7 +377,7 @@ static class CellConverter
     {
         if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var oa))
         {
-            return DateTime.FromOADate(oa);
+            return ExcelDate.FromSerial(oa);
         }
 
         return DateTime.Parse(raw, ValueRenderer.Culture, DateTimeStyles.AssumeLocal);

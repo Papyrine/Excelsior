@@ -639,7 +639,7 @@ class Renderer<TModel>(
                 cell.CellValue = new(b ? "1" : "0");
                 break;
             case DateTime dt:
-                cell.CellValue = new(dt.ToOADate().ToString(CultureInfo.InvariantCulture));
+                cell.CellValue = new(ExcelDate.ToSerial(dt).ToString(CultureInfo.InvariantCulture));
                 break;
             case double d:
                 cell.CellValue = new(d.ToString(CultureInfo.InvariantCulture));
@@ -880,6 +880,31 @@ class Renderer<TModel>(
 
     void RecordDateDisplayLength(DateTime value, string format) =>
         displayLength = value.ToString(format, ValueRenderer.Culture).Length;
+
+    // A date Excel can hold is written as its serial, with the format as the cell's number
+    // format. One before its earliest date is handled as ValueRenderer.UnrepresentableDates says.
+    void SetDateCellValue(Cell cell, CellStyle style, ColumnConfig<TModel> column, DateTime value, string format)
+    {
+        if (value >= ExcelDate.Min)
+        {
+            style.NumberFormat = format;
+            SetCellValue(cell, value);
+            RecordDateDisplayLength(value, format);
+            return;
+        }
+
+        var render = ValueRenderer.UnrepresentableDates.Render;
+        if (render == null)
+        {
+            throw new($"Column '{column.Name}': {value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} is before 1900-01-01, the earliest date Excel can show. Set ValueRenderer.UnrepresentableDates to write something else in its place.");
+        }
+
+        var text = render(value, format);
+        if (!string.IsNullOrEmpty(text))
+        {
+            SetCellValue(cell, text);
+        }
+    }
 
     // The length of what a cell holds: its runs where it has any, else its text, else its value.
     // Walked child by child rather than through the typed accessors (cell.InlineString and the
@@ -1215,11 +1240,6 @@ class Renderer<TModel>(
         return headerRow + dataRowCount + templateRowCount;
     }
 
-    // Excel's representable date range. Used as the implicit bounds for a date column that has no
-    // author-supplied range, turning the validation into a plain "must be a valid date" check.
-    static readonly DateTime excelMinDate = new(1900, 1, 1);
-    static readonly DateTime excelMaxDate = new(9999, 12, 31);
-
     static DataValidation? BuildDataValidation(ColumnConfig<TModel> column, string sqref, string firstCell, bool autoInputMessages)
     {
         var validation = new DataValidation
@@ -1252,8 +1272,8 @@ class Renderer<TModel>(
             validation.Type = DataValidationValues.Date;
             ApplyRangeOperator(
                 validation,
-                column.DateMin?.ToOADate() is { } min ? (decimal)min : null,
-                column.DateMax?.ToOADate() is { } max ? (decimal)max : null);
+                column.DateMin is { } min ? (decimal)ExcelDate.ToSerial(min) : null,
+                column.DateMax is { } max ? (decimal)ExcelDate.ToSerial(max) : null);
         }
         else if (column.HasDateValidation)
         {
@@ -1264,8 +1284,8 @@ class Renderer<TModel>(
             validation.Type = DataValidationValues.Date;
             ApplyRangeOperator(
                 validation,
-                (decimal)excelMinDate.ToOADate(),
-                (decimal)excelMaxDate.ToOADate());
+                (decimal)ExcelDate.ToSerial(ExcelDate.Min),
+                (decimal)ExcelDate.ToSerial(ExcelDate.Max));
         }
         else if (column.HasNumericValidation)
         {
@@ -1877,9 +1897,7 @@ class Renderer<TModel>(
         {
             ThrowIfHtml();
             var format = column.Format ?? ValueRenderer.DefaultDateTimeFormat;
-            style.NumberFormat = format;
-            SetCellValue(cell, dateTime);
-            RecordDateDisplayLength(dateTime, format);
+            SetDateCellValue(cell, style, column, dateTime, format);
 
             return;
         }
@@ -1899,10 +1917,7 @@ class Renderer<TModel>(
         {
             ThrowIfHtml();
             var format = column.Format ?? ValueRenderer.DefaultDateFormat;
-            style.NumberFormat = format;
-            var asDateTime = date.ToDateTime(new(0, 0));
-            SetCellValue(cell, asDateTime);
-            RecordDateDisplayLength(asDateTime, format);
+            SetDateCellValue(cell, style, column, date.ToDateTime(new(0, 0)), format);
 
             return;
         }
