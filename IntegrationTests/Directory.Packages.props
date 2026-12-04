@@ -5,7 +5,7 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="TUnit" Version="1.87.12" />
+    <PackageVersion Include="TUnit" Version="1.90.3" />
     <PackageVersion Include="Excelsior" Version="$(Version)" />
   </ItemGroup>
 </Project>
