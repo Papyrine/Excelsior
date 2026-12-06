@@ -15,7 +15,7 @@ public sealed class UnrepresentableDate
     internal Func<DateTime, string, string?>? Render { get; }
 
     /// <summary>
-    /// Throw when such a date is written. The default.
+    /// Throw when such a date is written.
     /// </summary>
     public static UnrepresentableDate Throw { get; } = new(null);
 

@@ -227,7 +227,7 @@ public static partial class ValueRenderer
         DefaultDateTimeFormat = "yyyy-MM-dd HH:mm:ss";
         DefaultDateTimeOffsetFormat = "yyyy-MM-dd HH:mm:ss zzz";
         DefaultTimeFormat = "HH:mm:ss";
-        UnrepresentableDates = UnrepresentableDate.Throw;
+        unrepresentableDates = null;
         Culture = CultureInfo.CurrentCulture;
         CellConverter.ResetEnumCache();
     }

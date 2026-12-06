@@ -37,9 +37,75 @@ public class UnrepresentableDates
         }
     ];
 
+    // Required for a sheet with a date column, even one whose dates Excel can all show, so an export
+    // fails when it is first built rather than when a date before 1900 first turns up.
     [Test]
-    public async Task ThrowByDefault()
+    public async Task RequiredForDateColumns()
     {
+        var builder = new BookBuilder();
+        builder.AddSheet(
+            [
+                new Model
+                {
+                    DateTime = new(2020, 10, 1),
+                    Date = new(2020, 10, 1)
+                }
+            ]);
+
+        var exception = await Assert.That(() => builder.Build()).ThrowsExactly<Exception>();
+        await Assert.That(exception!.Message).StartsWith("ValueRenderer.UnrepresentableDates must be set before writing a DateTime or DateOnly column.");
+    }
+
+    [Test]
+    public async Task NotRequiredWithoutDateColumns()
+    {
+        var builder = new BookBuilder();
+        builder.AddSheet(
+            [
+                new NoDates
+                {
+                    Name = "Ann",
+                    Offset = new(2020, 10, 1, 6, 30, 0, TimeSpan.FromHours(11))
+                }
+            ]);
+
+        using var book = await builder.Build();
+    }
+
+    // A template sheet has no data, so writes no dates.
+    [Test]
+    public async Task NotRequiredForTemplateSheets()
+    {
+        var builder = new BookBuilder();
+        var sheet = builder.AddTemplateSheet();
+        sheet.Column<Date>("Date");
+
+        using var book = await builder.Build();
+    }
+
+    // A date in a column not typed as one is only checked when it is before 1900.
+    [Test]
+    public async Task RequiredForUntypedColumnOnlyWhenUnrepresentable()
+    {
+        var builder = new BookBuilder();
+        var sheet = builder.AddDictionarySheet(
+            [
+                new Dictionary<string, object?>
+                {
+                    ["Value"] = new DateTime(1850, 3, 2)
+                }
+            ]);
+        sheet.Column<object>("Value");
+
+        var exception = await Assert.That(() => builder.Build()).ThrowsExactly<Exception>();
+        await Assert.That(exception!.Message).StartsWith("ValueRenderer.UnrepresentableDates must be set before writing a DateTime or DateOnly column.");
+    }
+
+    [Test]
+    public async Task Throw()
+    {
+        ValueRenderer.UnrepresentableDates = UnrepresentableDate.Throw;
+
         var builder = new BookBuilder();
         builder.AddSheet(Data());
 
@@ -170,5 +236,11 @@ public class UnrepresentableDates
     {
         public DateTime DateTime { get; set; }
         public Date Date { get; set; }
+    }
+
+    class NoDates
+    {
+        public required string Name { get; set; }
+        public DateTimeOffset Offset { get; set; }
     }
 }
