@@ -9,6 +9,7 @@ public class DateFormats
         ValueRenderer.DefaultDateTimeFormat = "yyyy/MM/dd HH:mm:ss";
         ValueRenderer.DefaultDateTimeOffsetFormat = "yyyy/MM/dd HH:mm:ss z";
         ValueRenderer.DefaultTimeFormat = "HH:mm:ss";
+        ValueRenderer.UnrepresentableDates = UnrepresentableDate.Throw;
     }
 
     [After(HookType.Test)]

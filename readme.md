@@ -99,6 +99,8 @@ using var book = await builder.Build();
 <sup><a href='/src/Excelsior.Tests/UsageTests.cs#L6-L37' title='Snippet source file'>snippet source</a> | <a href='#snippet-Usage' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
+A sheet with a `DateTime` or `DateOnly` column, such as `HireDate` above, throws until `ValueRenderer.UnrepresentableDates` is set. See [Dates before 1900](#dates-before-1900).
+
 
 ### Result:
 
@@ -2871,7 +2873,7 @@ static void CustomDateFormats()
     ValueRenderer.DefaultTimeFormat = "HH:mm:ss" ;
 }
 ```
-<sup><a href='/src/StaticSettingsTests/DateFormats.cs#L18-L28' title='Snippet source file'>snippet source</a> | <a href='#snippet-DateFormatsInit' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/StaticSettingsTests/DateFormats.cs#L19-L29' title='Snippet source file'>snippet source</a> | <a href='#snippet-DateFormatsInit' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -2882,9 +2884,9 @@ static void CustomDateFormats()
 
 ### Dates before 1900
 
-Excel's earliest date is 1900-01-01, where .NET's is 0001-01-01. Writing a `DateTime` or `DateOnly` before 1900 throws by default. `ValueRenderer.UnrepresentableDates` sets what is written in its place:
+Excel's earliest date is 1900-01-01, where .NET's is 0001-01-01. `ValueRenderer.UnrepresentableDates` sets what is written in place of a `DateTime` or `DateOnly` before 1900. It has no default: building a sheet with a `DateTime` or `DateOnly` column throws until it is set, whatever the data, so the choice is made when an export is first built rather than when such a date first turns up. Template sheets, which hold no data, do not need it. Set it from a `[ModuleInitializer]` to one of:
 
- * `UnrepresentableDate.Throw`: throw (the default).
+ * `UnrepresentableDate.Throw`: throw when such a date is written.
  * `UnrepresentableDate.Blank`: leave the cell blank.
  * `UnrepresentableDate.Formatted`: write the date as text, using the column's date format. A reader takes the text back as the date, but Excel does not sort, filter or calculate with it as one.
  * `UnrepresentableDate.Text("Unknown")`: write fixed text.

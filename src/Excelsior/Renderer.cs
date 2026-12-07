@@ -56,6 +56,7 @@ class Renderer<TModel>(
     internal async Task AddSheet(SpreadsheetDocument book, Cancel cancel)
     {
         ValidateFormulaColumnWidths();
+        ThrowIfUnrepresentableDatesNotSet();
         // With an explicit width on every column there is nothing to measure.
         measureWidths = !columns.All(_ => _.Width != null);
         autoWidths = new double[columns.Count];
@@ -856,6 +857,24 @@ class Renderer<TModel>(
         }
     }
 
+    // A sheet with a DateTime or DateOnly column needs ValueRenderer.UnrepresentableDates, whatever
+    // its data, so an export fails the first time it is built rather than the first time it meets a
+    // date before 1900. A template sheet has no data, so it writes no dates.
+    void ThrowIfUnrepresentableDatesNotSet()
+    {
+        if (ValueRenderer.UnrepresentableDatesSet ||
+            typeof(TModel) == typeof(TemplateRow))
+        {
+            return;
+        }
+
+        if (columns.Any(_ => _.Formula == null &&
+                             _.Temporal is TemporalKind.Date or TemporalKind.DateTime))
+        {
+            throw ValueRenderer.UnrepresentableDatesNotSet();
+        }
+    }
+
     void ValidateFormulaColumnWidths()
     {
         foreach (var column in columns)
@@ -893,6 +912,8 @@ class Renderer<TModel>(
             return;
         }
 
+        // A date in a column not typed as one, such as a dictionary column of object, gets here
+        // without the check in AddSheet, and the getter throws where the setting was never made.
         var render = ValueRenderer.UnrepresentableDates.Render;
         if (render == null)
         {
