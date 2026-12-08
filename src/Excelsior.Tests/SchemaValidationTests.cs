@@ -17,7 +17,7 @@ public class SchemaValidationTests
     [MethodDataSource(nameof(Snapshots))]
     public async Task SnapshotMatchesTheSchema(string snapshot)
     {
-        var errors = Validate(Path.Combine(ProjectFiles.ProjectDirectory, snapshot));
+        var errors = Validate(ProjectFiles.ProjectDirectory + snapshot);
 
         await Assert.That(errors).IsEmpty().Because(string.Join('\n', errors));
     }
