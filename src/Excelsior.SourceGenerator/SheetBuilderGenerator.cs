@@ -99,7 +99,7 @@ public class SheetBuilderGenerator :
 
     static ModelResult GetModelResult(GeneratorAttributeSyntaxContext context)
     {
-        var type = (INamedTypeSymbol)context.TargetSymbol;
+        var type = (INamedTypeSymbol) context.TargetSymbol;
 
         if (!IsAccessible(type))
         {
@@ -108,7 +108,7 @@ public class SheetBuilderGenerator :
                 new(type.Name, type.Locations.FirstOrDefault()));
         }
 
-        var properties = new EquatableArray<PropertyInfo>([..GetProperties(type)]);
+        var properties = new EquatableArray<PropertyInfo>([.. GetProperties(type)]);
 
         if (properties.Length == 0)
         {
@@ -136,7 +136,7 @@ public class SheetBuilderGenerator :
             return property.IsRequired;
         }
 
-        return symbol is IFieldSymbol { IsRequired: true };
+        return symbol is IFieldSymbol {IsRequired: true};
     }
 
     /// <summary>
@@ -164,7 +164,7 @@ public class SheetBuilderGenerator :
             }
 
             // A column the writer leaves out is one the runtime reader has no slot for.
-            if (GetColumnData(member.Symbol) is { Include: false })
+            if (GetColumnData(member.Symbol) is {Include: false})
             {
                 // An excluded member that must be supplied at construction can't be filled
                 // from the sheet, so no reader can build the type: fall back to the runtime path.
@@ -444,7 +444,7 @@ public class SheetBuilderGenerator :
     }
 
     static bool IsAttribute(INamedTypeSymbol? type, string name) =>
-        type is { Name: var n, ContainingNamespace: { Name: "Excelsior", ContainingNamespace.IsGlobalNamespace: true } }
+        type is {Name: var n, ContainingNamespace: {Name: "Excelsior", ContainingNamespace.IsGlobalNamespace: true}}
         && n == name;
 
     static bool HasAttribute(ISymbol symbol, string name) =>
@@ -1227,7 +1227,7 @@ public class SheetBuilderGenerator :
                 OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
             } nullable)
         {
-            if (nullable.TypeArguments[0] is INamedTypeSymbol { TypeKind: TypeKind.Enum } inner)
+            if (nullable.TypeArguments[0] is INamedTypeSymbol {TypeKind: TypeKind.Enum} inner)
             {
                 return inner;
             }
@@ -1235,7 +1235,7 @@ public class SheetBuilderGenerator :
             return null;
         }
 
-        if (type is INamedTypeSymbol { TypeKind: TypeKind.Enum } named)
+        if (type is INamedTypeSymbol {TypeKind: TypeKind.Enum} named)
         {
             return named;
         }
