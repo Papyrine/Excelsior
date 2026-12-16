@@ -391,6 +391,22 @@ public class GeneratorTests
         await AssertSplitCycle(source, "Type 'Family' cannot be flattened into columns: [Split] on 'Child.Parent' leads back into 'Parent', which is already being split, so the columns never end");
     }
 
+    // A positional record's [Split] lands on the constructor parameter, not the property
+    [Test]
+    public async Task SplitOnRecordParameterLeadingBackIntoItselfProducesError()
+    {
+        var source = """
+            using Excelsior;
+
+            public record Node(string Name, [Split] Node? Next);
+
+            [SheetModel]
+            public record Tree(string Title, [Split] Node Root);
+            """;
+
+        await AssertSplitCycle(source, "Type 'Tree' cannot be flattened into columns: [Split] on 'Node.Next' leads back into 'Node', which is already being split, so the columns never end");
+    }
+
     // A generic type that splits a bigger construction of itself never repeats a type, so it is
     // caught by depth instead
     [Test]

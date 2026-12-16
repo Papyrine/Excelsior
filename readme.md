@@ -3239,7 +3239,7 @@ For each public property, the following extension methods are generated:
  * `{Property}Include` — include or exclude the column from the output
  * `{Property}Exclude` — exclude the column from the output
 
-Properties with `[Ignore]` are skipped. Properties with `[Split]` (or types with `[Split]`) are recursed into, generating methods for the nested properties.
+Properties with `[Ignore]` are skipped. Properties with `[Split]` (on the property, on a record's positional parameter, or on the type) are recursed into, generating methods for the nested properties.
 
 
 ## Word Tables

@@ -425,8 +425,11 @@ public class SheetBuilderGenerator :
         return string.Concat(parts);
     }
 
+    // [Split] on the member, on the constructor parameter of the same name, or on the member's type:
+    // the runtime splits for any of the three. A positional record's [Split] lands on the parameter.
     static bool IsSplit(MemberAccess member) =>
         HasAttribute(member.Symbol, "SplitAttribute") ||
+        HasParameterAttribute(member.Symbol, "SplitAttribute") ||
         HasAttribute(member.Type, "SplitAttribute");
 
     // Deeper than any real model nests. A generic type that splits a bigger construction of itself
@@ -526,13 +529,13 @@ public class SheetBuilderGenerator :
 
     // [Ignore] on the member, or on the constructor parameter of the same name: the runtime
     // leaves a member out for either.
-    static bool IsIgnored(ISymbol member)
-    {
-        if (HasAttribute(member, "IgnoreAttribute"))
-        {
-            return true;
-        }
+    static bool IsIgnored(ISymbol member) =>
+        HasAttribute(member, "IgnoreAttribute") ||
+        HasParameterAttribute(member, "IgnoreAttribute");
 
+    // Whether a constructor parameter named like the member carries the attribute
+    static bool HasParameterAttribute(ISymbol member, string name)
+    {
         if (member.ContainingType is not { } type)
         {
             return false;
@@ -543,7 +546,7 @@ public class SheetBuilderGenerator :
             foreach (var parameter in constructor.Parameters)
             {
                 if (parameter.Name == member.Name &&
-                    HasAttribute(parameter, "IgnoreAttribute"))
+                    HasAttribute(parameter, name))
                 {
                     return true;
                 }
