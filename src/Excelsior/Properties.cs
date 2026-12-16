@@ -32,6 +32,7 @@ static class Properties<T>
             var func = CreateGet(infos.Select(_ => _.member));
             if (ShouldSplit(member, parameter, out var nestedUseHierachyForName))
             {
+                ThrowIfSplitCycle(member, path);
                 foreach (var nested in GetPropertiesRecursive(member.MemberValueType, path, nestedUseHierachyForName))
                 {
                     yield return nested;
@@ -44,6 +45,26 @@ static class Properties<T>
 
             path.RemoveAt(path.Count - 1);
         }
+    }
+
+    // Deeper than any real model nests. A generic type that splits a bigger construction of itself
+    // (Wrapper<T> splitting a Wrapper<Wrapper<T>>) never repeats a type, so only depth stops it.
+    const int maxSplitDepth = 32;
+
+    // A [Split] that leads back into a type already being split flattens forever: each level compiled
+    // a longer getter until, minutes later, the JIT refused one with InvalidProgramException. Every
+    // member before the last on the path is a [Split] one, so their types and T are what is being split.
+    static void ThrowIfSplitCycle(MemberInfo member, List<(MemberInfo member, ParameterInfo? parameter)> path)
+    {
+        var type = member.MemberValueType;
+        if (type != typeof(T) &&
+            path.Take(path.Count - 1).All(_ => _.member.MemberValueType != type) &&
+            path.Count < maxSplitDepth)
+        {
+            return;
+        }
+
+        throw new($"Property '{member.DeclaringType!.Name}.{member.Name}': [Split] leads back into '{type.Name}', which is already being split, so its columns never end.");
     }
 
     static IEnumerable<MemberInfo> GetReadableMembers(Type type)

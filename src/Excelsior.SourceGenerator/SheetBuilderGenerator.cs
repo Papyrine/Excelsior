@@ -36,9 +36,9 @@ public class SheetBuilderGenerator :
                 {
                     productionContext.ReportDiagnostic(
                         Diagnostic.Create(
-                            inaccessibleTypeDescriptor,
+                            diagnostic.Descriptor,
                             diagnostic.Location,
-                            diagnostic.TypeName));
+                            [.. diagnostic.Arguments]));
                     return;
                 }
 
@@ -97,6 +97,14 @@ public class SheetBuilderGenerator :
         DiagnosticSeverity.Error,
         true);
 
+    static readonly DiagnosticDescriptor splitCycleDescriptor = new(
+        "EXCEL005",
+        "[Split] leads back into a type already being split",
+        "Type '{0}' cannot be flattened into columns: [Split] on '{1}' leads back into '{2}', which is already being split, so the columns never end",
+        "Excelsior",
+        DiagnosticSeverity.Error,
+        true);
+
     static ModelResult GetModelResult(GeneratorAttributeSyntaxContext context)
     {
         var type = (INamedTypeSymbol) context.TargetSymbol;
@@ -105,7 +113,23 @@ public class SheetBuilderGenerator :
         {
             return new(
                 null,
-                new(type.Name, type.Locations.FirstOrDefault()));
+                new(inaccessibleTypeDescriptor, type.Locations.FirstOrDefault(), new([type.Name])));
+        }
+
+        // Checked before any walk: GetProperties and BuildEnumRenders follow [Split] with nothing
+        // to stop them, and on a cycle they overflowed the stack, which takes the compiler down.
+        if (FindSplitCycle(type, [type]) is (var member, var target))
+        {
+            return new(
+                null,
+                new(
+                    splitCycleDescriptor,
+                    type.Locations.FirstOrDefault(),
+                    new([
+                        type.Name,
+                        $"{member.Symbol.ContainingType.Name}.{member.Name}",
+                        target.Name
+                    ])));
         }
 
         var properties = new EquatableArray<PropertyInfo>([.. GetProperties(type)]);
@@ -179,8 +203,7 @@ public class SheetBuilderGenerator :
 
             // [Split] is unsupported by the row reader path: matches the runtime
             // reader, which doesn't recurse either.
-            if (HasAttribute(member.Symbol, "SplitAttribute") ||
-                HasAttribute(member.Type, "SplitAttribute"))
+            if (IsSplit(member))
             {
                 return null;
             }
@@ -402,6 +425,52 @@ public class SheetBuilderGenerator :
         return string.Concat(parts);
     }
 
+    static bool IsSplit(MemberAccess member) =>
+        HasAttribute(member.Symbol, "SplitAttribute") ||
+        HasAttribute(member.Type, "SplitAttribute");
+
+    // Deeper than any real model nests. A generic type that splits a bigger construction of itself
+    // (Wrapper<T> splitting a Wrapper<Wrapper<T>>) never repeats a type, so only depth stops it.
+    const int maxSplitDepth = 32;
+
+    /// <summary>
+    /// The first [Split] member whose type is already being split further up <paramref name="path"/>,
+    /// with that type, or null when every [Split] ends. Splitting one type twice side by side is no
+    /// cycle: only the types on the way down count.
+    /// </summary>
+    static (MemberAccess Member, INamedTypeSymbol Target)? FindSplitCycle(INamedTypeSymbol type, List<INamedTypeSymbol> path)
+    {
+        foreach (var member in type.EnumerateColumnMembers())
+        {
+            if (IsIgnored(member.Symbol) ||
+                !IsSplit(member) ||
+                member.Type is not INamedTypeSymbol nested)
+            {
+                continue;
+            }
+
+            if (path.Contains(nested, SymbolEqualityComparer.Default))
+            {
+                return (member, nested);
+            }
+
+            if (path.Count >= maxSplitDepth)
+            {
+                return (member, nested.OriginalDefinition);
+            }
+
+            path.Add(nested);
+            var cycle = FindSplitCycle(nested, path);
+            path.RemoveAt(path.Count - 1);
+            if (cycle != null)
+            {
+                return cycle;
+            }
+        }
+
+        return null;
+    }
+
     static IEnumerable<PropertyInfo> GetProperties(INamedTypeSymbol type) =>
         GetPropertiesRecursive(type, ImmutableArray<string>.Empty);
 
@@ -414,8 +483,7 @@ public class SheetBuilderGenerator :
                 continue;
             }
 
-            if (HasAttribute(member.Symbol, "SplitAttribute") ||
-                HasAttribute(member.Type, "SplitAttribute"))
+            if (IsSplit(member))
             {
                 if (member.Type is INamedTypeSymbol namedType)
                 {
@@ -1170,8 +1238,7 @@ public class SheetBuilderGenerator :
             }
 
             // Mirror the runtime: [Split] descends into the nested type.
-            if (HasAttribute(member.Symbol, "SplitAttribute") ||
-                HasAttribute(member.Type, "SplitAttribute"))
+            if (IsSplit(member))
             {
                 if (member.Type is INamedTypeSymbol nested)
                 {

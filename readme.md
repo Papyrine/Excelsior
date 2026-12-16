@@ -3151,6 +3151,11 @@ public record Address(int Number, string Street, string City, State State, ushor
 <img src="/src/Excelsior.Tests/ComplexTypeWithSplitterUseHierachyForName.Test_Sheet1.png">
 
 
+#### Cycles
+
+A `[Split]` that leads back into a type already being split, such as a `Node` that splits its own `Next` node, would flatten forever. Adding the sheet throws instead, naming the member, and on a `[SheetModel]` the generator reports `EXCEL005` at compile time. Splitting the same type twice side by side, such as a `Home` and a `Work` address, is fine.
+
+
 ### Source Generated Extensions
 
 A source generator is included that generates typed extension methods for `ISheetBuilder`, providing a more concise API.
