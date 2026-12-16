@@ -36,9 +36,9 @@ public class SheetBuilderGenerator :
                 {
                     productionContext.ReportDiagnostic(
                         Diagnostic.Create(
-                            inaccessibleTypeDescriptor,
+                            diagnostic.Descriptor,
                             diagnostic.Location,
-                            diagnostic.TypeName));
+                            [.. diagnostic.Arguments]));
                     return;
                 }
 
@@ -97,18 +97,42 @@ public class SheetBuilderGenerator :
         DiagnosticSeverity.Error,
         true);
 
+    static readonly DiagnosticDescriptor splitCycleDescriptor = new(
+        "EXCEL005",
+        "[Split] leads back into a type already being split",
+        "Type '{0}' cannot be flattened into columns: [Split] on '{1}' leads back into '{2}', which is already being split, so the columns never end",
+        "Excelsior",
+        DiagnosticSeverity.Error,
+        true);
+
     static ModelResult GetModelResult(GeneratorAttributeSyntaxContext context)
     {
-        var type = (INamedTypeSymbol)context.TargetSymbol;
+        var type = (INamedTypeSymbol) context.TargetSymbol;
 
         if (!IsAccessible(type))
         {
             return new(
                 null,
-                new(type.Name, type.Locations.FirstOrDefault()));
+                new(inaccessibleTypeDescriptor, type.Locations.FirstOrDefault(), new([type.Name])));
         }
 
-        var properties = new EquatableArray<PropertyInfo>([..GetProperties(type)]);
+        // Checked before any walk: GetProperties and BuildEnumRenders follow [Split] with nothing
+        // to stop them, and on a cycle they overflowed the stack, which takes the compiler down.
+        if (FindSplitCycle(type, [type]) is (var member, var target))
+        {
+            return new(
+                null,
+                new(
+                    splitCycleDescriptor,
+                    type.Locations.FirstOrDefault(),
+                    new([
+                        type.Name,
+                        $"{member.Symbol.ContainingType.Name}.{member.Name}",
+                        target.Name
+                    ])));
+        }
+
+        var properties = new EquatableArray<PropertyInfo>([.. GetProperties(type)]);
 
         if (properties.Length == 0)
         {
@@ -136,7 +160,7 @@ public class SheetBuilderGenerator :
             return property.IsRequired;
         }
 
-        return symbol is IFieldSymbol { IsRequired: true };
+        return symbol is IFieldSymbol {IsRequired: true};
     }
 
     /// <summary>
@@ -164,7 +188,7 @@ public class SheetBuilderGenerator :
             }
 
             // A column the writer leaves out is one the runtime reader has no slot for.
-            if (GetColumnData(member.Symbol) is { Include: false })
+            if (GetColumnData(member.Symbol) is {Include: false})
             {
                 // An excluded member that must be supplied at construction can't be filled
                 // from the sheet, so no reader can build the type: fall back to the runtime path.
@@ -179,8 +203,7 @@ public class SheetBuilderGenerator :
 
             // [Split] is unsupported by the row reader path: matches the runtime
             // reader, which doesn't recurse either.
-            if (HasAttribute(member.Symbol, "SplitAttribute") ||
-                HasAttribute(member.Type, "SplitAttribute"))
+            if (IsSplit(member))
             {
                 return null;
             }
@@ -402,6 +425,55 @@ public class SheetBuilderGenerator :
         return string.Concat(parts);
     }
 
+    // [Split] on the member, on the constructor parameter of the same name, or on the member's type:
+    // the runtime splits for any of the three. A positional record's [Split] lands on the parameter.
+    static bool IsSplit(MemberAccess member) =>
+        HasAttribute(member.Symbol, "SplitAttribute") ||
+        HasParameterAttribute(member.Symbol, "SplitAttribute") ||
+        HasAttribute(member.Type, "SplitAttribute");
+
+    // Deeper than any real model nests. A generic type that splits a bigger construction of itself
+    // (Wrapper<T> splitting a Wrapper<Wrapper<T>>) never repeats a type, so only depth stops it.
+    const int maxSplitDepth = 32;
+
+    /// <summary>
+    /// The first [Split] member whose type is already being split further up <paramref name="path"/>,
+    /// with that type, or null when every [Split] ends. Splitting one type twice side by side is no
+    /// cycle: only the types on the way down count.
+    /// </summary>
+    static (MemberAccess Member, INamedTypeSymbol Target)? FindSplitCycle(INamedTypeSymbol type, List<INamedTypeSymbol> path)
+    {
+        foreach (var member in type.EnumerateColumnMembers())
+        {
+            if (IsIgnored(member.Symbol) ||
+                !IsSplit(member) ||
+                member.Type is not INamedTypeSymbol nested)
+            {
+                continue;
+            }
+
+            if (path.Contains(nested, SymbolEqualityComparer.Default))
+            {
+                return (member, nested);
+            }
+
+            if (path.Count >= maxSplitDepth)
+            {
+                return (member, nested.OriginalDefinition);
+            }
+
+            path.Add(nested);
+            var cycle = FindSplitCycle(nested, path);
+            path.RemoveAt(path.Count - 1);
+            if (cycle != null)
+            {
+                return cycle;
+            }
+        }
+
+        return null;
+    }
+
     static IEnumerable<PropertyInfo> GetProperties(INamedTypeSymbol type) =>
         GetPropertiesRecursive(type, ImmutableArray<string>.Empty);
 
@@ -414,8 +486,7 @@ public class SheetBuilderGenerator :
                 continue;
             }
 
-            if (HasAttribute(member.Symbol, "SplitAttribute") ||
-                HasAttribute(member.Type, "SplitAttribute"))
+            if (IsSplit(member))
             {
                 if (member.Type is INamedTypeSymbol namedType)
                 {
@@ -444,7 +515,7 @@ public class SheetBuilderGenerator :
     }
 
     static bool IsAttribute(INamedTypeSymbol? type, string name) =>
-        type is { Name: var n, ContainingNamespace: { Name: "Excelsior", ContainingNamespace.IsGlobalNamespace: true } }
+        type is {Name: var n, ContainingNamespace: {Name: "Excelsior", ContainingNamespace.IsGlobalNamespace: true}}
         && n == name;
 
     static bool HasAttribute(ISymbol symbol, string name) =>
@@ -458,13 +529,13 @@ public class SheetBuilderGenerator :
 
     // [Ignore] on the member, or on the constructor parameter of the same name: the runtime
     // leaves a member out for either.
-    static bool IsIgnored(ISymbol member)
-    {
-        if (HasAttribute(member, "IgnoreAttribute"))
-        {
-            return true;
-        }
+    static bool IsIgnored(ISymbol member) =>
+        HasAttribute(member, "IgnoreAttribute") ||
+        HasParameterAttribute(member, "IgnoreAttribute");
 
+    // Whether a constructor parameter named like the member carries the attribute
+    static bool HasParameterAttribute(ISymbol member, string name)
+    {
         if (member.ContainingType is not { } type)
         {
             return false;
@@ -475,7 +546,7 @@ public class SheetBuilderGenerator :
             foreach (var parameter in constructor.Parameters)
             {
                 if (parameter.Name == member.Name &&
-                    HasAttribute(parameter, "IgnoreAttribute"))
+                    HasAttribute(parameter, name))
                 {
                     return true;
                 }
@@ -1170,8 +1241,7 @@ public class SheetBuilderGenerator :
             }
 
             // Mirror the runtime: [Split] descends into the nested type.
-            if (HasAttribute(member.Symbol, "SplitAttribute") ||
-                HasAttribute(member.Type, "SplitAttribute"))
+            if (IsSplit(member))
             {
                 if (member.Type is INamedTypeSymbol nested)
                 {
@@ -1227,7 +1297,7 @@ public class SheetBuilderGenerator :
                 OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
             } nullable)
         {
-            if (nullable.TypeArguments[0] is INamedTypeSymbol { TypeKind: TypeKind.Enum } inner)
+            if (nullable.TypeArguments[0] is INamedTypeSymbol {TypeKind: TypeKind.Enum} inner)
             {
                 return inner;
             }
@@ -1235,7 +1305,7 @@ public class SheetBuilderGenerator :
             return null;
         }
 
-        if (type is INamedTypeSymbol { TypeKind: TypeKind.Enum } named)
+        if (type is INamedTypeSymbol {TypeKind: TypeKind.Enum} named)
         {
             return named;
         }

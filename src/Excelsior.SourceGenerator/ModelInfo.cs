@@ -58,5 +58,6 @@ record struct ModelResult(
     DiagnosticInfo? Diagnostic);
 
 record struct DiagnosticInfo(
-    string TypeName,
-    Location? Location);
+    DiagnosticDescriptor Descriptor,
+    Location? Location,
+    EquatableArray<string> Arguments);

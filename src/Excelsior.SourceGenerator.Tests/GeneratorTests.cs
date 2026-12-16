@@ -329,6 +329,152 @@ public class GeneratorTests
         await Assert.That(diagnostics[0].Severity).IsEqualTo(DiagnosticSeverity.Error);
     }
 
+    // A [Split] that leads back into a type already being split would flatten forever. Walking it
+    // overflowed the stack, which takes the compiler or the IDE down with it.
+    [Test]
+    public async Task SplitLeadingBackIntoItselfProducesError()
+    {
+        var source = """
+            using Excelsior;
+
+            public class Node
+            {
+                public string Name { get; set; } = "";
+
+                [Split]
+                public Node? Next { get; set; }
+            }
+
+            [SheetModel]
+            public class Tree
+            {
+                public string Title { get; set; } = "";
+
+                [Split]
+                public Node Root { get; set; } = new();
+            }
+            """;
+
+        await AssertSplitCycle(source, "Type 'Tree' cannot be flattened into columns: [Split] on 'Node.Next' leads back into 'Node', which is already being split, so the columns never end");
+    }
+
+    // The same through two types, each marked [Split] on the type rather than the member
+    [Test]
+    public async Task SplitLeadingBackThroughAnotherTypeProducesError()
+    {
+        var source = """
+            using Excelsior;
+
+            [Split]
+            public class Parent
+            {
+                public string Name { get; set; } = "";
+
+                public Child? Child { get; set; }
+            }
+
+            [Split]
+            public class Child
+            {
+                public string Name { get; set; } = "";
+
+                public Parent? Parent { get; set; }
+            }
+
+            [SheetModel]
+            public class Family
+            {
+                public Parent Head { get; set; } = new();
+            }
+            """;
+
+        await AssertSplitCycle(source, "Type 'Family' cannot be flattened into columns: [Split] on 'Child.Parent' leads back into 'Parent', which is already being split, so the columns never end");
+    }
+
+    // A positional record's [Split] lands on the constructor parameter, not the property
+    [Test]
+    public async Task SplitOnRecordParameterLeadingBackIntoItselfProducesError()
+    {
+        var source = """
+            using Excelsior;
+
+            public record Node(string Name, [Split] Node? Next);
+
+            [SheetModel]
+            public record Tree(string Title, [Split] Node Root);
+            """;
+
+        await AssertSplitCycle(source, "Type 'Tree' cannot be flattened into columns: [Split] on 'Node.Next' leads back into 'Node', which is already being split, so the columns never end");
+    }
+
+    // A generic type that splits a bigger construction of itself never repeats a type, so it is
+    // caught by depth instead
+    [Test]
+    public async Task SplitGrowingAGenericTypeProducesError()
+    {
+        var source = """
+            using Excelsior;
+
+            public class Wrapper<T>
+            {
+                public string Name { get; set; } = "";
+
+                [Split]
+                public Wrapper<Wrapper<T>>? Inner { get; set; }
+            }
+
+            [SheetModel]
+            public class Holder
+            {
+                [Split]
+                public Wrapper<int> Root { get; set; } = new();
+            }
+            """;
+
+        var result = RunGenerator(source);
+
+        await Assert.That(result.Results.SelectMany(_ => _.GeneratedSources)).IsEmpty();
+        await Assert.That(result.Diagnostics.Select(_ => _.Id)).IsEquivalentTo(["EXCEL005"]);
+    }
+
+    // Splitting the same type twice side by side is no cycle
+    [Test]
+    public async Task SplitOfTheSameTypeTwiceIsNoCycle()
+    {
+        var source = """
+            using Excelsior;
+
+            public record Address(string Street, string City);
+
+            [SheetModel]
+            public class Employee
+            {
+                [Split(UseHierachyForName = true)]
+                public Address Home { get; set; } = new("", "");
+
+                [Split(UseHierachyForName = true)]
+                public Address Work { get; set; } = new("", "");
+            }
+            """;
+
+        var result = RunGenerator(source);
+
+        await Assert.That(result.Diagnostics).IsEmpty();
+        await Assert.That(result.Results.SelectMany(_ => _.GeneratedSources)).IsNotEmpty();
+    }
+
+    static async Task AssertSplitCycle(string source, string message)
+    {
+        var result = RunGenerator(source);
+        var diagnostics = result.Diagnostics;
+
+        await Assert.That(result.Results.SelectMany(_ => _.GeneratedSources)).IsEmpty();
+        await Assert.That(diagnostics).Count().IsEqualTo(1);
+        await Assert.That(diagnostics[0].Id).IsEqualTo("EXCEL005");
+        await Assert.That(diagnostics[0].Severity).IsEqualTo(DiagnosticSeverity.Error);
+        await Assert.That(diagnostics[0].GetMessage()).IsEqualTo(message);
+    }
+
     [Test]
     public Task ClassWithFields()
     {
