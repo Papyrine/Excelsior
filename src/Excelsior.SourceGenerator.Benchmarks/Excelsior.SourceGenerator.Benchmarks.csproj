@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="ProjectDefaults" PrivateAssets="all" />
+    <!-- Run in process, as Excelsior.SourceGenerator.Tests does, rather than as an analyzer -->
+    <ProjectReference Include="..\Excelsior.SourceGenerator\Excelsior.SourceGenerator.csproj" />
+    <!-- The models are compiled against the real attributes -->
+    <ProjectReference Include="..\Excelsior\Excelsior.csproj" />
+  </ItemGroup>
+</Project>
