@@ -14,6 +14,7 @@
     <BuildDependency Project="Excelsior.SourceGenerator/Excelsior.SourceGenerator.csproj" />
   </Project>
   <Project Path="Excelsior.SourceGenerator/Excelsior.SourceGenerator.csproj" />
+  <Project Path="Excelsior.SourceGenerator.Benchmarks/Excelsior.SourceGenerator.Benchmarks.csproj" />
   <Project Path="Excelsior.SourceGenerator.Tests/Excelsior.SourceGenerator.Tests.csproj" />
   <Project Path="Model/Model.csproj" />
   <Project Path="SheetRender/SheetRender.csproj" />

@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Excelsior.SourceGenerator;
 
 [Generator]
@@ -180,20 +182,15 @@ public class SheetBuilderGenerator :
         var setSet = new HashSet<string>(plan.SetProps.Select(_ => _.Name), StringComparer.Ordinal);
 
         var slots = new List<RowReaderSlot>();
-        foreach (var member in type.EnumerateColumnMembers())
+        foreach (var member in ColumnMembers(type))
         {
-            if (IsIgnored(member.Symbol))
-            {
-                continue;
-            }
-
             // A column the writer leaves out is one the runtime reader has no slot for.
-            if (GetColumnData(member.Symbol) is {Include: false})
+            if (member.Column is {Include: false})
             {
                 // An excluded member that must be supplied at construction can't be filled
                 // from the sheet, so no reader can build the type: fall back to the runtime path.
                 if (ctorParamSet.Contains(member.Name) ||
-                    IsRequiredMember(member.Symbol))
+                    IsRequiredMember(member.Access.Symbol))
                 {
                     return null;
                 }
@@ -203,7 +200,7 @@ public class SheetBuilderGenerator :
 
             // [Split] is unsupported by the row reader path: matches the runtime
             // reader, which doesn't recurse either.
-            if (IsSplit(member))
+            if (member.IsSplit)
             {
                 return null;
             }
@@ -222,7 +219,7 @@ public class SheetBuilderGenerator :
                 assignment = SlotAssignment.Setter;
             }
 
-            var (typeFull, readerKey, isNullable) = ClassifyType(member.Type);
+            var (typeFull, readerKey, isNullable) = ClassifyType(member.Access.Type, member.TypeFullName);
 
             slots.Add(new(member.Name, typeFull, readerKey, isNullable, assignment));
         }
@@ -237,7 +234,7 @@ public class SheetBuilderGenerator :
     /// <c>ExcelsiorReaders</c> method, plus the fully-qualified type for the
     /// generated cast site.
     /// </summary>
-    static (string TypeFullName, string ReaderKey, bool IsNullable) ClassifyType(ITypeSymbol type)
+    static (string TypeFullName, string ReaderKey, bool IsNullable) ClassifyType(ITypeSymbol type, string typeFull)
     {
         var underlying = type;
         var isNullable = false;
@@ -252,9 +249,6 @@ public class SheetBuilderGenerator :
             underlying = named.TypeArguments[0];
             isNullable = true;
         }
-
-        var typeFull = type.ToDisplayString(nullableQualified);
-        var underlyingFull = underlying.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
         var readerKey = underlying.SpecialType switch
         {
@@ -273,14 +267,14 @@ public class SheetBuilderGenerator :
             SpecialType.System_Decimal => "Decimal",
             SpecialType.System_Char => "Char",
             SpecialType.System_DateTime => "DateTime",
-            _ => underlyingFull switch
+            _ => underlying.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) switch
             {
                 "global::System.DateOnly" => "Date",
                 "global::System.TimeOnly" => "Time",
                 "global::System.DateTimeOffset" => "DateTimeOffset",
                 "global::System.TimeSpan" => "TimeSpan",
                 "global::System.Guid" => "Guid",
-                _ when underlying.TypeKind == TypeKind.Enum => $"Enum:{underlyingFull}",
+                var underlyingFull when underlying.TypeKind == TypeKind.Enum => $"Enum:{underlyingFull}",
                 _ => $"Object:{typeFull}"
             }
         };
@@ -315,8 +309,7 @@ public class SheetBuilderGenerator :
 
             // A parameter is matched to the member it fills ignoring case: `name` for `Name` is
             // how a class that is not a record spells it.
-            var memberNames = type.EnumerateColumnMembers()
-                .Where(_ => !IsIgnored(_.Symbol))
+            var memberNames = ColumnMembers(type)
                 .Select(_ => _.Name)
                 .ToList();
             ctorParams = chosen.Parameters
@@ -332,28 +325,23 @@ public class SheetBuilderGenerator :
         var initBuilder = ImmutableArray.CreateBuilder<ActivatorAssign>();
         var setBuilder = ImmutableArray.CreateBuilder<ActivatorAssign>();
 
-        foreach (var member in type.EnumerateColumnMembers())
+        foreach (var member in ColumnMembers(type))
         {
-            if (IsIgnored(member.Symbol))
-            {
-                continue;
-            }
-
             if (ctorParamNames.Contains(member.Name))
             {
                 continue;
             }
 
-            if (!member.HasPublicSetter)
+            if (!member.Access.HasPublicSetter)
             {
                 continue;
             }
 
             var assign = new ActivatorAssign(
                 member.Name,
-                member.Type.ToDisplayString(nullableQualified));
+                member.TypeFullName);
 
-            if (member.IsInitOnly || member.IsRequired)
+            if (member.Access.IsInitOnly || member.Access.IsRequired)
             {
                 initBuilder.Add(assign);
             }
@@ -425,6 +413,58 @@ public class SheetBuilderGenerator :
         return string.Concat(parts);
     }
 
+    /// <summary>
+    /// A column member, with what the walks of a model ask of it.
+    /// </summary>
+    record struct ColumnMember(
+        MemberAccess Access,
+        bool IsSplit,
+        ColumnData? Column,
+        string TypeFullName,
+        string DeclaringTypeFullName)
+    {
+        public string Name => Access.Name;
+    }
+
+    // The column members of each type a model reaches, less the [Ignore]d ones. Each model is
+    // walked five times (the split check, its columns, activator, row reader and enums), and
+    // a [Split] type by every model that splits it, so what each member's attributes say is read
+    // once here rather than in every walk.
+    static readonly ConditionalWeakTable<INamedTypeSymbol, ColumnMember[]> columnMembers = new();
+
+    static ColumnMember[] ColumnMembers(INamedTypeSymbol type) =>
+        columnMembers.GetValue(type, ReadColumnMembers);
+
+    static ColumnMember[] ReadColumnMembers(INamedTypeSymbol type)
+    {
+        var members = new List<ColumnMember>();
+        var declaringNames = new Dictionary<INamedTypeSymbol, string>(SymbolEqualityComparer.Default);
+        foreach (var member in type.EnumerateColumnMembers())
+        {
+            if (IsIgnored(member.Symbol))
+            {
+                continue;
+            }
+
+            var declaring = member.Symbol.ContainingType;
+            if (!declaringNames.TryGetValue(declaring, out var declaringName))
+            {
+                declaringName = declaring.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                declaringNames.Add(declaring, declaringName);
+            }
+
+            members.Add(
+                new(
+                    member,
+                    IsSplit(member),
+                    GetColumnData(member.Symbol),
+                    member.Type.ToDisplayString(nullableQualified),
+                    declaringName));
+        }
+
+        return members.ToArray();
+    }
+
     // [Split] on the member, on the constructor parameter of the same name, or on the member's type:
     // the runtime splits for any of the three. A positional record's [Split] lands on the parameter.
     static bool IsSplit(MemberAccess member) =>
@@ -443,23 +483,22 @@ public class SheetBuilderGenerator :
     /// </summary>
     static (MemberAccess Member, INamedTypeSymbol Target)? FindSplitCycle(INamedTypeSymbol type, List<INamedTypeSymbol> path)
     {
-        foreach (var member in type.EnumerateColumnMembers())
+        foreach (var member in ColumnMembers(type))
         {
-            if (IsIgnored(member.Symbol) ||
-                !IsSplit(member) ||
-                member.Type is not INamedTypeSymbol nested)
+            if (!member.IsSplit ||
+                member.Access.Type is not INamedTypeSymbol nested)
             {
                 continue;
             }
 
             if (path.Contains(nested, SymbolEqualityComparer.Default))
             {
-                return (member, nested);
+                return (member.Access, nested);
             }
 
             if (path.Count >= maxSplitDepth)
             {
-                return (member, nested.OriginalDefinition);
+                return (member.Access, nested.OriginalDefinition);
             }
 
             path.Add(nested);
@@ -479,16 +518,11 @@ public class SheetBuilderGenerator :
 
     static IEnumerable<PropertyInfo> GetPropertiesRecursive(INamedTypeSymbol type, ImmutableArray<string> parentPath)
     {
-        foreach (var member in type.EnumerateColumnMembers())
+        foreach (var member in ColumnMembers(type))
         {
-            if (IsIgnored(member.Symbol))
+            if (member.IsSplit)
             {
-                continue;
-            }
-
-            if (IsSplit(member))
-            {
-                if (member.Type is INamedTypeSymbol namedType)
+                if (member.Access.Type is INamedTypeSymbol namedType)
                 {
                     var newPath = parentPath.Add(member.Name);
                     foreach (var nested in GetPropertiesRecursive(namedType, newPath))
@@ -500,17 +534,11 @@ public class SheetBuilderGenerator :
                 continue;
             }
 
-            var memberType = member.Type.ToDisplayString(
-                SymbolDisplayFormat.FullyQualifiedFormat
-                    .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier));
             var accessPath = parentPath.IsEmpty
                 ? member.Name
                 : string.Join(".", parentPath.Add(member.Name));
 
-            var column = GetColumnData(member.Symbol);
-            var declaringType = member.Symbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-
-            yield return new(member.Name, memberType, accessPath, declaringType, column);
+            yield return new(member.Name, member.TypeFullName, accessPath, member.DeclaringTypeFullName, member.Column);
         }
     }
 
@@ -536,24 +564,53 @@ public class SheetBuilderGenerator :
     // Whether a constructor parameter named like the member carries the attribute
     static bool HasParameterAttribute(ISymbol member, string name)
     {
-        if (member.ContainingType is not { } type)
+        foreach (var parameter in ParametersNamed(member))
         {
-            return false;
-        }
-
-        foreach (var constructor in type.Constructors)
-        {
-            foreach (var parameter in constructor.Parameters)
+            if (HasAttribute(parameter, name))
             {
-                if (parameter.Name == member.Name &&
-                    HasAttribute(parameter, name))
-                {
-                    return true;
-                }
+                return true;
             }
         }
 
         return false;
+    }
+
+    // Each type's constructor parameters by name, in constructor order. A positional record's
+    // attributes sit on its parameters, and each lookup of one went through every parameter of
+    // every constructor: for each member, in each walk of the model.
+    static readonly ConditionalWeakTable<INamedTypeSymbol, Dictionary<string, List<IParameterSymbol>>> parametersByName = new();
+
+    static readonly List<IParameterSymbol> noParameters = [];
+
+    static List<IParameterSymbol> ParametersNamed(ISymbol member)
+    {
+        if (member.ContainingType is not { } type ||
+            !parametersByName.GetValue(type, IndexParameters).TryGetValue(member.Name, out var parameters))
+        {
+            return noParameters;
+        }
+
+        return parameters;
+    }
+
+    static Dictionary<string, List<IParameterSymbol>> IndexParameters(INamedTypeSymbol type)
+    {
+        var byName = new Dictionary<string, List<IParameterSymbol>>(StringComparer.Ordinal);
+        foreach (var constructor in type.Constructors)
+        {
+            foreach (var parameter in constructor.Parameters)
+            {
+                if (!byName.TryGetValue(parameter.Name, out var parameters))
+                {
+                    parameters = [];
+                    byName.Add(parameter.Name, parameters);
+                }
+
+                parameters.Add(parameter);
+            }
+        }
+
+        return byName;
     }
 
     static AttributeData? FindColumnAttribute(ISymbol member)
@@ -566,24 +623,13 @@ public class SheetBuilderGenerator :
         }
 
         // Check matching constructor parameter (e.g. record positional parameters)
-        if (member.ContainingType is { } type)
+        foreach (var parameter in ParametersNamed(member))
         {
-            foreach (var constructor in type.Constructors)
+            attr = FindAttribute(parameter.GetAttributes(), "ColumnAttribute");
+
+            if (attr is not null)
             {
-                var param = constructor.Parameters
-                    .FirstOrDefault(_ => _.Name == member.Name);
-
-                if (param is null)
-                {
-                    continue;
-                }
-
-                attr = FindAttribute(param.GetAttributes(), "ColumnAttribute");
-
-                if (attr is not null)
-                {
-                    return attr;
-                }
+                return attr;
             }
         }
 
@@ -692,22 +738,11 @@ public class SheetBuilderGenerator :
             return true;
         }
 
-        if (member.ContainingType is { } type)
+        foreach (var parameter in ParametersNamed(member))
         {
-            foreach (var constructor in type.Constructors)
+            if (HasHtmlAttribute(parameter.GetAttributes()))
             {
-                foreach (var parameter in constructor.Parameters)
-                {
-                    if (parameter.Name != member.Name)
-                    {
-                        continue;
-                    }
-
-                    if (HasHtmlAttribute(parameter.GetAttributes()))
-                    {
-                        return true;
-                    }
-                }
+                return true;
             }
         }
 
@@ -734,22 +769,11 @@ public class SheetBuilderGenerator :
             return true;
         }
 
-        if (member.ContainingType is { } type)
+        foreach (var parameter in ParametersNamed(member))
         {
-            foreach (var constructor in type.Constructors)
+            if (HasHtmlStringSyntax(parameter.GetAttributes()))
             {
-                foreach (var parameter in constructor.Parameters)
-                {
-                    if (parameter.Name != member.Name)
-                    {
-                        continue;
-                    }
-
-                    if (HasHtmlStringSyntax(parameter.GetAttributes()))
-                    {
-                        return true;
-                    }
-                }
+                return true;
             }
         }
 
@@ -1233,17 +1257,12 @@ public class SheetBuilderGenerator :
 
     static void CollectEnums(INamedTypeSymbol type, HashSet<string> seen, List<EnumRenderInfo> renders)
     {
-        foreach (var member in type.EnumerateColumnMembers())
+        foreach (var member in ColumnMembers(type))
         {
-            if (IsIgnored(member.Symbol))
-            {
-                continue;
-            }
-
             // Mirror the runtime: [Split] descends into the nested type.
-            if (IsSplit(member))
+            if (member.IsSplit)
             {
-                if (member.Type is INamedTypeSymbol nested)
+                if (member.Access.Type is INamedTypeSymbol nested)
                 {
                     CollectEnums(nested, seen, renders);
                 }
@@ -1251,7 +1270,7 @@ public class SheetBuilderGenerator :
                 continue;
             }
 
-            var enumType = ResolveEnumType(member.Type);
+            var enumType = ResolveEnumType(member.Access.Type);
             if (enumType == null)
             {
                 continue;
