@@ -118,7 +118,7 @@ public class SheetBuilderGenerator :
 
         // Checked before any walk: GetProperties and BuildEnumRenders follow [Split] with nothing
         // to stop them, and on a cycle they overflowed the stack, which takes the compiler down.
-        if (FindSplitCycle(type, [type]) is (var member, var target))
+        if (FindSplitCycle(type, [type]) is var (member, target))
         {
             return new(
                 null,

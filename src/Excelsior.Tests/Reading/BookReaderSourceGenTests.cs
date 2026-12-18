@@ -67,11 +67,20 @@ public class BookReaderSourceGenTests
         var sheet = reader.AddSheet<SourceGenRecord>();
         reader.Convert(stream);
 
-        await Assert.That(sheet.Rows).IsEquivalentTo(
-            [
-                new SourceGenRecord("Alice", 30),
-                new("Bob", 25)
-            ], CollectionOrdering.Matching);
+        await Verify(sheet.Rows)
+            .Snapshot(
+                """
+                [
+                  {
+                    Name: Alice,
+                    Age: 30
+                  },
+                  {
+                    Name: Bob,
+                    Age: 25
+                  }
+                ]
+                """);
     }
 
     [SheetModel]
