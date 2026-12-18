@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace Excelsior.Benchmarks;
 
 public static class ModuleInitializer

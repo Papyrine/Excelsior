@@ -1,6 +1,3 @@
-using System.Collections.Immutable;
-using Microsoft.CodeAnalysis.Diagnostics;
-
 public class ExcludedColumnSettingsAnalyzerTests
 {
     [Test]

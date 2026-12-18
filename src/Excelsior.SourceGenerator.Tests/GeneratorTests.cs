@@ -332,79 +332,79 @@ public class GeneratorTests
     // A [Split] that leads back into a type already being split would flatten forever. Walking it
     // overflowed the stack, which takes the compiler or the IDE down with it.
     [Test]
-    public async Task SplitLeadingBackIntoItselfProducesError()
+    public Task SplitLeadingBackIntoItselfProducesError()
     {
         var source = """
-            using Excelsior;
+                     using Excelsior;
 
-            public class Node
-            {
-                public string Name { get; set; } = "";
+                     public class Node
+                     {
+                         public string Name { get; set; } = "";
 
-                [Split]
-                public Node? Next { get; set; }
-            }
+                         [Split]
+                         public Node? Next { get; set; }
+                     }
 
-            [SheetModel]
-            public class Tree
-            {
-                public string Title { get; set; } = "";
+                     [SheetModel]
+                     public class Tree
+                     {
+                         public string Title { get; set; } = "";
 
-                [Split]
-                public Node Root { get; set; } = new();
-            }
-            """;
+                         [Split]
+                         public Node Root { get; set; } = new();
+                     }
+                     """;
 
-        await AssertSplitCycle(source, "Type 'Tree' cannot be flattened into columns: [Split] on 'Node.Next' leads back into 'Node', which is already being split, so the columns never end");
+        return AssertSplitCycle(source, "Type 'Tree' cannot be flattened into columns: [Split] on 'Node.Next' leads back into 'Node', which is already being split, so the columns never end");
     }
 
     // The same through two types, each marked [Split] on the type rather than the member
     [Test]
-    public async Task SplitLeadingBackThroughAnotherTypeProducesError()
+    public Task SplitLeadingBackThroughAnotherTypeProducesError()
     {
         var source = """
-            using Excelsior;
+                     using Excelsior;
 
-            [Split]
-            public class Parent
-            {
-                public string Name { get; set; } = "";
+                     [Split]
+                     public class Parent
+                     {
+                         public string Name { get; set; } = "";
 
-                public Child? Child { get; set; }
-            }
+                         public Child? Child { get; set; }
+                     }
 
-            [Split]
-            public class Child
-            {
-                public string Name { get; set; } = "";
+                     [Split]
+                     public class Child
+                     {
+                         public string Name { get; set; } = "";
 
-                public Parent? Parent { get; set; }
-            }
+                         public Parent? Parent { get; set; }
+                     }
 
-            [SheetModel]
-            public class Family
-            {
-                public Parent Head { get; set; } = new();
-            }
-            """;
+                     [SheetModel]
+                     public class Family
+                     {
+                         public Parent Head { get; set; } = new();
+                     }
+                     """;
 
-        await AssertSplitCycle(source, "Type 'Family' cannot be flattened into columns: [Split] on 'Child.Parent' leads back into 'Parent', which is already being split, so the columns never end");
+        return AssertSplitCycle(source, "Type 'Family' cannot be flattened into columns: [Split] on 'Child.Parent' leads back into 'Parent', which is already being split, so the columns never end");
     }
 
     // A positional record's [Split] lands on the constructor parameter, not the property
     [Test]
-    public async Task SplitOnRecordParameterLeadingBackIntoItselfProducesError()
+    public Task SplitOnRecordParameterLeadingBackIntoItselfProducesError()
     {
         var source = """
-            using Excelsior;
+                     using Excelsior;
 
-            public record Node(string Name, [Split] Node? Next);
+                     public record Node(string Name, [Split] Node? Next);
 
-            [SheetModel]
-            public record Tree(string Title, [Split] Node Root);
-            """;
+                     [SheetModel]
+                     public record Tree(string Title, [Split] Node Root);
+                     """;
 
-        await AssertSplitCycle(source, "Type 'Tree' cannot be flattened into columns: [Split] on 'Node.Next' leads back into 'Node', which is already being split, so the columns never end");
+        return AssertSplitCycle(source, "Type 'Tree' cannot be flattened into columns: [Split] on 'Node.Next' leads back into 'Node', which is already being split, so the columns never end");
     }
 
     // A generic type that splits a bigger construction of itself never repeats a type, so it is
