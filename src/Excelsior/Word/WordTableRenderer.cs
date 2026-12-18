@@ -311,88 +311,85 @@ static class WordTableRenderer<TModel>
                 TableGridStyle.EnsurePresent(mainPart, relationshipIds!);
             }
 
-            var properties = new W.TableProperties(
-                new W.TableStyle
+            // The typed setters place each child where the CT_TblPr sequence puts it (tblStyle,
+            // tblW, tblLayout, tblLook), whatever order they are assigned in.
+            return new()
+            {
+                TableStyle = new()
                 {
                     Val = tableStyle ?? TableGridStyle.StyleId
                 },
-                tblW);
-            if (layout != null)
-            {
-                properties.Append(layout);
-            }
-
-            properties.Append(tblLook);
-            return properties;
+                TableWidth = tblW,
+                TableLayout = layout,
+                TableLook = tblLook
+            };
         }
 
-        // tblPr children must follow the schema order: tblW, tblBorders, tblLayout, tblCellMar,
-        // tblLook. Build incrementally so tblLayout lands in the right slot when present.
-        var standalone = new W.TableProperties();
-        standalone.Append(tblW);
-        standalone.Append(
-            // CT_TblBorders schema order is top, left (start), bottom, right (end), insideH,
-            // insideV. Emitting bottom before left makes Word flag the table as corrupt.
-            new W.TableBorders(
-                new W.TopBorder
-                {
-                    Val = W.BorderValues.Single,
-                    Size = 4
-                },
-                new W.LeftBorder
-                {
-                    Val = W.BorderValues.Single,
-                    Size = 4
-                },
-                new W.BottomBorder
-                {
-                    Val = W.BorderValues.Single,
-                    Size = 4
-                },
-                new W.RightBorder
-                {
-                    Val = W.BorderValues.Single,
-                    Size = 4
-                },
-                new W.InsideHorizontalBorder
-                {
-                    Val = W.BorderValues.Single,
-                    Size = 4
-                },
-                new W.InsideVerticalBorder
-                {
-                    Val = W.BorderValues.Single,
-                    Size = 4
-                }));
-        if (layout != null)
+        // The typed setters keep tblPr in schema order: tblW, tblBorders, tblLayout, tblCellMar,
+        // tblLook. CT_TblBorders likewise: top, left (start), bottom, right (end), insideH,
+        // insideV - emitting bottom before left makes Word flag the table as corrupt.
+        return new()
         {
-            standalone.Append(layout);
-        }
-
-        standalone.Append(
-            new W.TableCellMarginDefault(
-                new W.TopMargin
+            TableWidth = tblW,
+            TableBorders = new()
+            {
+                TopBorder = new()
+                {
+                    Val = W.BorderValues.Single,
+                    Size = 4
+                },
+                LeftBorder = new()
+                {
+                    Val = W.BorderValues.Single,
+                    Size = 4
+                },
+                BottomBorder = new()
+                {
+                    Val = W.BorderValues.Single,
+                    Size = 4
+                },
+                RightBorder = new()
+                {
+                    Val = W.BorderValues.Single,
+                    Size = 4
+                },
+                InsideHorizontalBorder = new()
+                {
+                    Val = W.BorderValues.Single,
+                    Size = 4
+                },
+                InsideVerticalBorder = new()
+                {
+                    Val = W.BorderValues.Single,
+                    Size = 4
+                }
+            },
+            TableLayout = layout,
+            TableCellMarginDefault = new()
+            {
+                TopMargin = new()
                 {
                     Width = "0",
                     Type = W.TableWidthUnitValues.Dxa
                 },
-                new W.StartMargin
+                StartMargin = new()
                 {
                     Width = "108",
                     Type = W.TableWidthUnitValues.Dxa
                 },
-                new W.BottomMargin
+                BottomMargin = new()
                 {
                     Width = "0",
                     Type = W.TableWidthUnitValues.Dxa
                 },
-                new W.EndMargin
+                EndMargin = new()
                 {
                     Width = "108",
                     Type = W.TableWidthUnitValues.Dxa
-                }));
-        standalone.Append(tblLook);
-        return standalone;
+                }
+            },
+            TableLook = tblLook
+        };
     }
 
     static W.TableGrid BuildGrid(int columnCount, int[]? columnWidths)
@@ -505,55 +502,51 @@ static class WordTableRenderer<TModel>
     {
         // Children must follow the CT_RPr schema order: rFonts, b, color, sz, szCs, u. Word reports
         // the document as corrupt (and offers to "repair", stripping the run formatting) when they
-        // are emitted out of order — e.g. underline before colour, or rFonts last.
+        // are emitted out of order — e.g. underline before colour, or rFonts last. The typed
+        // setters place each one in its slot.
         var properties = new W.RunProperties();
         if (!string.IsNullOrEmpty(style.Font.Name))
         {
-            properties.Append(
-                new W.RunFonts
-                {
-                    Ascii = style.Font.Name,
-                    HighAnsi = style.Font.Name
-                });
+            properties.RunFonts = new()
+            {
+                Ascii = style.Font.Name,
+                HighAnsi = style.Font.Name
+            };
         }
 
         if (style.Font.Bold)
         {
-            properties.Append(new W.Bold());
+            properties.Bold = new();
         }
 
         if (!string.IsNullOrEmpty(style.Font.Color))
         {
-            properties.Append(
-                new W.Color
-                {
-                    Val = NormaliseColor(style.Font.Color)
-                });
+            properties.Color = new()
+            {
+                Val = NormaliseColor(style.Font.Color)
+            };
         }
 
         if (style.Font.Size is { } size)
         {
             // Word uses half-points for font size.
             var halfPoints = ((int)Math.Round(size * 2)).ToString(CultureInfo.InvariantCulture);
-            properties.Append(
-                new W.FontSize
-                {
-                    Val = halfPoints
-                });
-            properties.Append(
-                new W.FontSizeComplexScript
-                {
-                    Val = halfPoints
-                });
+            properties.FontSize = new()
+            {
+                Val = halfPoints
+            };
+            properties.FontSizeComplexScript = new()
+            {
+                Val = halfPoints
+            };
         }
 
         if (style.Font.Underline)
         {
-            properties.Append(
-                new W.Underline
-                {
-                    Val = W.UnderlineValues.Single
-                });
+            properties.Underline = new()
+            {
+                Val = W.UnderlineValues.Single
+            };
         }
 
         return properties;

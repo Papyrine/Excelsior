@@ -157,39 +157,37 @@ class StyleManager
 
         foreach (var fontKey in fonts)
         {
-            var font = new Font();
+            // CT_Font requires color before name. A colored font emitted name-first (every link
+            // cell is blue + underlined) is schema-invalid and makes Excel offer to "repair". The
+            // typed setters place each child in its slot (b, u, sz, color, name).
+            var font = new Font
+            {
+                FontSize = new()
+                {
+                    Val = fontKey.Size ?? 11
+                },
+                FontName = new()
+                {
+                    Val = fontKey.Name ?? "Calibri"
+                }
+            };
             if (fontKey.Bold)
             {
-                font.Append(new Bold());
+                font.Bold = new();
             }
 
             if (fontKey.Underline)
             {
-                font.Append(new Underline());
+                font.Underline = new();
             }
 
-            font.Append(
-                new FontSize
-                {
-                    Val = fontKey.Size ?? 11
-                });
-
-            // CT_Font requires color before name. A colored font emitted name-first (every link
-            // cell is blue + underlined) is schema-invalid and makes Excel offer to "repair".
             if (fontKey.Color != null)
             {
-                font.Append(
-                    new Color
-                    {
-                        Rgb = NormaliseColor(fontKey.Color)
-                    });
-            }
-
-            font.Append(
-                new FontName
+                font.Color = new()
                 {
-                    Val = fontKey.Name ?? "Calibri"
-                });
+                    Rgb = NormaliseColor(fontKey.Color)
+                };
+            }
 
             fontsEl.Append(font);
         }

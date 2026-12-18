@@ -198,13 +198,8 @@ class Renderer<TModel>(
         }
 
         var workbook = book.WorkbookPart!.Workbook!;
-        var definedNames = workbook.GetFirstChild<DefinedNames>();
-        if (definedNames == null)
-        {
-            definedNames = new();
-            // definedNames follows <sheets> in the CT_Workbook sequence.
-            workbook.InsertAfter(definedNames, workbook.GetFirstChild<Sheets>());
-        }
+        // The typed setter places definedNames where CT_Workbook's sequence puts it (after <sheets>).
+        var definedNames = workbook.DefinedNames ??= new();
 
         var lastColumn = SheetContext.GetColumnLetter(columns.Count - 1);
         // A sheet name is quoted in a reference, with any quote inside it doubled.
@@ -577,7 +572,7 @@ class Renderer<TModel>(
         var worksheetPart = workbookPart.AddNewPart<WorksheetPart>(RelationshipIds.Next(workbookPart, "rIdSheet"));
         worksheetPart.Worksheet = new(new SheetData());
 
-        var sheets = workbookPart.Workbook!.GetFirstChild<Sheets>()!;
+        var sheets = workbookPart.Workbook!.Sheets!;
         var index = sheets.Count();
         sheets.Append(
             new Sheet
@@ -625,7 +620,8 @@ class Renderer<TModel>(
             view.TabSelected = true;
         }
 
-        sheet.Worksheet.InsertBefore(new SheetViews(view), sheet.SheetData);
+        // The typed setter places sheetViews where CT_Worksheet's sequence puts it.
+        sheet.Worksheet.SheetViews = new(view);
     }
 
     static void SetCellValue(Cell cell, object value)
