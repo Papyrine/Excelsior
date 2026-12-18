@@ -282,14 +282,23 @@ public async Task PositionalRecord()
     var sheet = reader.AddSheet<PersonRecord>();
     reader.Convert(stream);
 
-    await Assert.That(sheet.Rows).IsEquivalentTo(
-        [
-            new PersonRecord("Alice", 30),
-            new("Bob", 25)
-        ], CollectionOrdering.Matching);
+    await Verify(sheet.Rows)
+        .Snapshot(
+            """
+            [
+              {
+                Name: Alice,
+                Age: 30
+              },
+              {
+                Name: Bob,
+                Age: 25
+              }
+            ]
+            """);
 }
 ```
-<sup><a href='/src/Excelsior.Tests/Reading/BookReaderConstructionTests.cs#L14-L36' title='Snippet source file'>snippet source</a> | <a href='#snippet-BookReaderPositionalRecord' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Excelsior.Tests/Reading/BookReaderConstructionTests.cs#L14-L45' title='Snippet source file'>snippet source</a> | <a href='#snippet-BookReaderPositionalRecord' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 Limitations:
