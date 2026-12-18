@@ -373,19 +373,18 @@ public class BookBuilder
             return;
         }
 
-        var sheets = book.GetFirstChild<Sheets>()!;
-        var protection = new WorkbookProtection
+        // The typed setter places workbookProtection where CT_Workbook's sequence puts it.
+        book.WorkbookProtection = new()
         {
             WorkbookPassword = ProtectionPasswordHasher.Hash(Protection!.Password),
             LockStructure = true,
             LockWindows = false
         };
-        book.InsertBefore(protection, sheets);
     }
 
     void ApplyStylesheet(WorkbookPart book)
     {
-        var stylesPart = book.GetPartsOfType<WorkbookStylesPart>().FirstOrDefault()
+        var stylesPart = book.WorkbookStylesPart
                          ?? book.AddNewPart<WorkbookStylesPart>(RelationshipIds.Named(book, "rIdStyles"));
         stylesPart.Stylesheet = StyleManager.BuildStylesheet();
     }

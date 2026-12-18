@@ -504,9 +504,27 @@ static class CellConverter
             return null;
         }
 
-        if (cell.DataType?.Value == CellValues.SharedString)
+        // Walked child by child, as Renderer.GetCellContentLength does, rather than through the
+        // typed accessors (cell.CellValue, cell.InlineString), each of which searches the
+        // children again, and this runs for every cell read.
+        InlineString? inline = null;
+        CellValue? cellValue = null;
+        for (var child = cell.FirstChild; child != null; child = child.NextSibling())
         {
-            if (cell.CellValue?.Text is not { } indexText ||
+            if (child is InlineString inlineChild)
+            {
+                inline ??= inlineChild;
+            }
+            else if (child is CellValue valueChild)
+            {
+                cellValue ??= valueChild;
+            }
+        }
+
+        var dataType = cell.DataType?.Value;
+        if (dataType == CellValues.SharedString)
+        {
+            if (cellValue?.Text is not { } indexText ||
                 sharedStrings == null)
             {
                 return null;
@@ -525,12 +543,12 @@ static class CellConverter
             return sharedStrings[index];
         }
 
-        if (cell.DataType?.Value == CellValues.InlineString || cell.InlineString != null)
+        if (dataType == CellValues.InlineString || inline != null)
         {
-            return ReadInlineText(cell.InlineString);
+            return ReadInlineText(inline);
         }
 
-        return cell.CellValue?.Text;
+        return cellValue?.Text;
     }
 
     static string? ReadInlineText(OpenXmlElement? container)

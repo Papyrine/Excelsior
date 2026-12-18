@@ -26,9 +26,10 @@ static class DocumentPropertiesWriter
     static XNamespace dc = "http://purl.org/dc/elements/1.1/";
 
     // Core properties are written as an explicit CoreFilePropertiesPart rather than through
-    // OpenXmlPackage.PackageProperties: the latter is backed by the OPC package's intrinsic
-    // core-property store, which SpreadsheetDocument.Clone (used by every ToStream/ToFile/ToBytes
-    // path) does not copy. A real part is enumerated and cloned like any other.
+    // OpenXmlPackage.PackageProperties: the latter is flushed by System.IO.Packaging into a part
+    // it names itself (/package/services/metadata/core-properties/<guid>.psmdcp) under a
+    // relationship id it also picks at random, so the same input would stop producing the same
+    // bytes. A real part takes its id from RelationshipIds like every other part.
     static void ApplyCore(SpreadsheetDocument document, BookProperties properties)
     {
         if (properties is
