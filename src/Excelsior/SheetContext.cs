@@ -51,7 +51,7 @@ public class SheetContext
             {
                 RowIndex = (uint)(rowIndex + 1)
             };
-            SheetData.Append(currentRow);
+            SheetData.AppendChild(currentRow);
             currentRowIndex = rowIndex;
             lastColumnIndex = -1;
             RowCount = rowIndex + 1;
@@ -76,7 +76,7 @@ public class SheetContext
             // One allocation, where letter + number made three.
             CellReference = string.Create(CultureInfo.InvariantCulture, stackalloc char[16], $"{columnLetters[columnIndex]}{rowIndex + 1}")
         };
-        currentRow!.Append(cell);
+        currentRow!.AppendChild(cell);
         return cell;
     }
 
