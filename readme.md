@@ -2919,7 +2919,7 @@ Excel's earliest date is 1900-01-01, where .NET's is 0001-01-01. `ValueRenderer.
 static void WriteUnrepresentableDatesAsText() =>
     ValueRenderer.UnrepresentableDates = UnrepresentableDate.Formatted;
 ```
-<sup><a href='/src/StaticSettingsTests/UnrepresentableDates.cs#L14-L19' title='Snippet source file'>snippet source</a> | <a href='#snippet-UnrepresentableDatesInit' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/StaticSettingsTests/UnrepresentableDates.cs#L12-L17' title='Snippet source file'>snippet source</a> | <a href='#snippet-UnrepresentableDatesInit' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 Excel also counts 1900 as a leap year, so its serial numbers for 1900-01-01 to 1900-02-28 are one less than .NET's OLE Automation dates. Excelsior allows for this on both write and read, so those dates show and read back as written.
