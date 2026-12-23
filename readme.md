@@ -195,6 +195,18 @@ await builder.ToStream(stream);
 <sup><a href='/src/Excelsior.Tests/Saving.cs#L10-L18' title='Snippet source file'>snippet source</a> | <a href='#snippet-ToStream' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
+Rows are written to the stream as they are read, so a large sheet is never all in memory. The stream does not have to be seekable, and is only written to asynchronously, so an ASP.NET Core response body works.
+
+How much is held depends on the columns:
+
+ * When every column has a `Width`, each row goes straight to the stream.
+ * When any width is measured, the rows of that sheet are held as compressed xml until the last one is read, since the widths come before the rows in the file.
+ * When widths are measured and `maxRowHeight` is set, the whole sheet is held as elements. Setting every `Width` avoids this.
+
+If the build fails part way, for example because the data throws, the stream can be left holding the start of a workbook. To write all of it or nothing, use `ToMemoryStream()` and copy the result.
+
+`ToFile()`, `ToBytes()` and `ToMemoryStream()` write the same way. `Build()` returns a `SpreadsheetDocument`, so it holds everything.
+
 
 ### Saving to bytes
 

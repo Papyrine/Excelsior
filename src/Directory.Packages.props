@@ -26,7 +26,7 @@
     <PackageVersion Include="OpenXmlHtml" Version="1.7.8" />
     <PackageVersion Include="TUnit" Version="1.95.8" />
     <PackageVersion Include="Argon" Version="0.41.0" />
-    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+    <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
     <PackageVersion Include="DiffEngine" Version="21.2.4" />
     <PackageVersion Include="EmptyFiles" Version="8.20.1" />
     <PackageVersion Include="SimpleInfoName" Version="3.2.1" />

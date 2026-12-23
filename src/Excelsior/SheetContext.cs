@@ -10,6 +10,9 @@ public class SheetContext
     int currentRowIndex = -1;
     int lastColumnIndex = -1;
 
+    // Where the rows go when the sheet is being streamed. SheetData stays empty then.
+    StreamedSheet? streamed;
+
     // Column letters by column index, as far as this sheet has needed them.
     List<string> columnLetters = [];
 
@@ -36,6 +39,38 @@ public class SheetContext
         SheetData = worksheetPart.Worksheet!.GetFirstChild<SheetData>()!;
     }
 
+    internal bool IsStreamed => streamed != null;
+    internal Row? CurrentRow => currentRow;
+
+    /// <summary>
+    /// Sends every row from here on to <paramref name="sheet"/> rather than keeping it.
+    /// </summary>
+    internal void StreamTo(StreamedSheet sheet) =>
+        streamed = sheet;
+
+    /// <summary>
+    /// Called once a row has all its cells. A streamed row is written and let go of; any other
+    /// stays in the sheet, and can still be changed.
+    /// </summary>
+    internal ValueTask CompleteRow(Cancel cancel)
+    {
+        if (streamed == null ||
+            currentRow == null)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        var row = currentRow;
+        currentRow = null;
+        return streamed.WriteRow(row, cancel);
+    }
+
+    /// <summary>
+    /// Called once everything else in the worksheet of a streamed sheet is in place.
+    /// </summary>
+    internal Task Complete(Cancel cancel) =>
+        streamed!.Complete(cancel);
+
     internal Cell GetCell(int rowIndex, int columnIndex)
     {
         if (rowIndex != currentRowIndex)
@@ -51,7 +86,11 @@ public class SheetContext
             {
                 RowIndex = (uint)(rowIndex + 1)
             };
-            SheetData.AppendChild(currentRow);
+            if (streamed == null)
+            {
+                SheetData.AppendChild(currentRow);
+            }
+
             currentRowIndex = rowIndex;
             lastColumnIndex = -1;
             RowCount = rowIndex + 1;
