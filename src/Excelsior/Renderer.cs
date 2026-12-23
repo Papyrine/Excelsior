@@ -51,9 +51,8 @@ class Renderer<TModel>(
     int displayLength = -1;
     Dictionary<int, double> finalColumnWidths = [];
     Dictionary<int, uint> columnLevelStyles = [];
-    Cell? bannerCell;
 
-    internal async Task AddSheet(SpreadsheetDocument book, Cancel cancel)
+    internal async Task AddSheet(SpreadsheetDocument book, StreamingSpreadsheetDocument? streamed, Cancel cancel)
     {
         ValidateFormulaColumnWidths();
         ThrowIfUnrepresentableDatesNotSet();
@@ -62,11 +61,15 @@ class Renderer<TModel>(
         autoWidths = new double[columns.Count];
         Array.Fill(autoWidths, minAutoWidth);
         DropListsWithNoFormula();
+        var heightLimit = ResolveRowHeightLimit();
         var sheet = BuildSheet(book);
-        CreateBanner(sheet);
-        CreateHeadings(sheet);
         FreezeHeader(sheet);
-        await PopulateData(sheet, cancel);
+        StartStreaming(sheet, streamed, heightLimit);
+        CreateBanner(sheet);
+        await sheet.CompleteRow(cancel);
+        CreateHeadings(sheet);
+        await sheet.CompleteRow(cancel);
+        await PopulateData(sheet, heightLimit, cancel);
 
         var first = -1;
         var last = -1;
@@ -91,11 +94,19 @@ class Renderer<TModel>(
             ApplyFilter(sheet, first, last);
         }
 
-        AutoSizeColumns();
-        BuildColumnLevelStyles();
-        ResizeRows(sheet);
-        ApplyMaxRowHeight(sheet);
-        ResizeBannerRow(sheet);
+        // A sheet streamed with its widths known has them written already, ahead of its rows.
+        if (measureWidths ||
+            !sheet.IsStreamed)
+        {
+            WriteColumns(sheet);
+        }
+
+        if (heightLimit is { } limit &&
+            !sheet.IsStreamed)
+        {
+            ApplyMaxRowHeight(sheet, limit);
+        }
+
         ApplySheetProtection(sheet);
         MergeBanner(sheet);
         EmitConditionalFormatting(sheet);
@@ -105,6 +116,44 @@ class Renderer<TModel>(
         EmitPrintSettings(book, sheet);
         EmitComments(sheet);
         RegisterMetadata();
+        if (sheet.IsStreamed)
+        {
+            await sheet.Complete(cancel);
+        }
+        else if (streamed != null)
+        {
+            await streamed.StartWorksheet(sheet.WorksheetPart).CompleteAsync(cancel);
+        }
+    }
+
+    void WriteColumns(SheetContext sheet)
+    {
+        AutoSizeColumns();
+        BuildColumnLevelStyles();
+        ResizeRows(sheet);
+    }
+
+    // <cols> comes before the rows, so how a sheet can be streamed turns on when its widths are
+    // known. Where every column states one, that is now, and each row can go straight out. Where any
+    // is measured it is after the last row, so the rows are held as xml until then. Limiting the
+    // height of a row needs the widths too, and the row as elements to change, so a sheet that
+    // measures widths and limits heights is not streamed at all.
+    void StartStreaming(SheetContext sheet, StreamingSpreadsheetDocument? streamed, RowHeightLimit? heightLimit)
+    {
+        if (streamed == null)
+        {
+            return;
+        }
+
+        if (!measureWidths)
+        {
+            WriteColumns(sheet);
+            sheet.StreamTo(streamed.StartWorksheet(sheet.WorksheetPart));
+        }
+        else if (heightLimit == null)
+        {
+            sheet.StreamTo(streamed.StartWorksheet(sheet.WorksheetPart, holdRows: true));
+        }
     }
 
     void EmitPrintSettings(SpreadsheetDocument book, SheetContext sheet)
@@ -264,7 +313,6 @@ class Renderer<TModel>(
         }
 
         var cell = sheet.GetCell(0, 0);
-        bannerCell = cell;
         var style = new CellStyle
         {
             Alignment =
@@ -294,6 +342,7 @@ class Renderer<TModel>(
         // The banner spans every column (merged), so its text must not drive any single
         // column's width.
         CommitStyle(cell, style, columnIndex: null);
+        ResizeBannerRow(cell);
     }
 
     // Spans the banner cell across the entire spreadsheet row (A1:XFD1) rather than only the
@@ -335,20 +384,14 @@ class Renderer<TModel>(
     // is therefore just `text.Split('\n').Length`; no chars-per-line / word-wrap estimation is
     // required, which is why the previous EstimateBannerLines / CountWrappedLines machinery
     // could be deleted.
-    void ResizeBannerRow(SheetContext sheet)
+    void ResizeBannerRow(Cell cell)
     {
-        if (Banner == null ||
-            bannerCell == null)
-        {
-            return;
-        }
-
         var fontSize = BannerFontSize();
-        var text = string.Concat(EnumerateCellTexts(bannerCell));
+        var text = string.Concat(EnumerateCellTexts(cell));
         var lines = text.AsSpan().Count('\n') + 1;
         var height = lines * (fontSize + 4);
 
-        if (Banner.MaxHeight is { } max &&
+        if (Banner!.MaxHeight is { } max &&
             height > max)
         {
             height = max;
@@ -366,14 +409,7 @@ class Renderer<TModel>(
             return;
         }
 
-        var row = sheet.SheetData
-            .Elements<Row>()
-            .FirstOrDefault(_ => _.RowIndex?.Value == 1);
-        if (row == null)
-        {
-            return;
-        }
-
+        var row = (Row)cell.Parent!;
         row.Height = height;
         row.CustomHeight = true;
     }
@@ -459,13 +495,17 @@ class Renderer<TModel>(
         }
     }
 
-    async Task PopulateData(SheetContext sheet, Cancel cancel)
+    async Task PopulateData(SheetContext sheet, RowHeightLimit? heightLimit, Cancel cancel)
     {
         var columnIndexesByName = new Dictionary<string, int>(columns.Count);
         for (var i = 0; i < columns.Count; i++)
         {
             columnIndexesByName[columns[i].Name] = i;
         }
+
+        // Every cell with no callback to style it. A callback can keep the style it is given, so a
+        // cell with one gets its own.
+        var sharedStyle = new CellStyle();
 
         var itemIndex = 0;
         await foreach (var item in data.WithCancellation(cancel))
@@ -476,15 +516,21 @@ class Renderer<TModel>(
             {
                 var column = columns[columnIndex];
                 var cell = sheet.GetCell(rowIndex, columnIndex);
-                var style = new CellStyle
+                CellStyle style;
+                if (bookBuilder.GlobalStyle == null &&
+                    column.CellStyle == null)
                 {
-                    Alignment =
-                    {
-                        Horizontal = HorizontalAlignmentValues.Left,
-                        Vertical = VerticalAlignmentValues.Top,
-                        WrapText = true
-                    }
-                };
+                    style = sharedStyle;
+                    style.Reset();
+                }
+                else
+                {
+                    style = new();
+                }
+
+                style.Alignment.Horizontal = HorizontalAlignmentValues.Left;
+                style.Alignment.Vertical = VerticalAlignmentValues.Top;
+                style.Alignment.WrapText = true;
                 if (bookBuilder.IsProtected)
                 {
                     style.Locked = column.Locked ?? false;
@@ -534,6 +580,13 @@ class Renderer<TModel>(
                 CommitStyle(cell, style, columnIndex);
             }
 
+            if (heightLimit is { } limit &&
+                sheet is { IsStreamed: true, CurrentRow: { } row })
+            {
+                LimitRowHeight(row, limit);
+            }
+
+            await sheet.CompleteRow(cancel);
             itemIndex++;
         }
     }
@@ -633,17 +686,17 @@ class Renderer<TModel>(
                 // Excel's spec for t="b" cells requires "1"/"0"; OpenXml's CellValue(bool)
                 // ctor writes "true"/"false" (XmlConvert.ToString), which Excel itself
                 // tolerates but downstream readers (and formulas like COUNTIF) may not.
-                cell.CellValue = new(b ? "1" : "0");
+                cell.AppendChild(new CellValue(b ? "1" : "0"));
                 break;
             case DateTime dt:
-                cell.CellValue = new(ExcelDate.ToSerial(dt).ToString(CultureInfo.InvariantCulture));
+                cell.AppendChild(new CellValue(ExcelDate.ToSerial(dt).ToString(CultureInfo.InvariantCulture)));
                 break;
             case double d:
-                cell.CellValue = new(d.ToString(CultureInfo.InvariantCulture));
+                cell.AppendChild(new CellValue(d.ToString(CultureInfo.InvariantCulture)));
                 break;
             default:
                 cell.DataType = CellValues.InlineString;
-                cell.InlineString = new(BuildText(value.ToString() ?? ""));
+                cell.AppendChild(new InlineString(BuildText(value.ToString() ?? "")));
                 break;
         }
     }
@@ -651,7 +704,7 @@ class Renderer<TModel>(
     static void SetCellFormula(Cell cell, string formula)
     {
         var text = formula.StartsWith('=') ? formula[1..] : formula;
-        cell.CellFormula = new(text);
+        cell.AppendChild(new CellFormula(text));
     }
 
     static void SetCellValue(Cell cell, string value) =>
@@ -681,14 +734,14 @@ class Renderer<TModel>(
             inlineString.Append(new Run(BuildText(items[i])));
         }
 
-        cell.InlineString = inlineString;
+        cell.AppendChild(inlineString);
     }
 
     static void SetCellLink(Cell cell, SheetContext sheet, CellStyle style, Link link)
     {
         var display = link.Text ?? link.Url;
         cell.DataType = CellValues.InlineString;
-        cell.InlineString = new(BuildText(display));
+        cell.AppendChild(new InlineString(BuildText(display)));
 
         var rel = sheet.WorksheetPart.AddHyperlinkRelationship(new(link.Url, UriKind.RelativeOrAbsolute), true, sheet.RelationshipIds.Next("rIdLink"));
         var hyperlinks = sheet.Worksheet.GetFirstChild<Hyperlinks>();
@@ -736,7 +789,7 @@ class Renderer<TModel>(
                     BuildText(items[i])));
         }
 
-        cell.InlineString = inlineString;
+        cell.AppendChild(inlineString);
 
         if (hyperlinkUrl == null)
         {
@@ -1576,12 +1629,14 @@ class Renderer<TModel>(
         }
     }
 
-    void ApplyMaxRowHeight(SheetContext sheet)
+    readonly record struct RowHeightLimit(int Height, double Lines);
+
+    RowHeightLimit? ResolveRowHeightLimit()
     {
         var max = maxRowHeight ?? bookBuilder.MaxRowHeight;
         if (max == null)
         {
-            return;
+            return null;
         }
 
         var pointsPerLine = ComputePointsPerLine();
@@ -1592,8 +1647,11 @@ class Renderer<TModel>(
             throw new($"MaxRowHeight ({max}) must be between {minRowHeight} (one line at the configured font size) and {maxExcelRowHeight}.");
         }
 
-        var maxLinesAllowed = max.Value / pointsPerLine;
+        return new(max.Value, max.Value / pointsPerLine);
+    }
 
+    void ApplyMaxRowHeight(SheetContext sheet, RowHeightLimit limit)
+    {
         var lastPinnedRow = (uint)(1 + BannerRows);
         foreach (var row in sheet.SheetData.Elements<Row>())
         {
@@ -1603,29 +1661,35 @@ class Renderer<TModel>(
                 continue;
             }
 
-            double maxLines = 1;
-            foreach (var cell in row.Elements<Cell>())
-            {
-                var reference = cell.CellReference?.Value;
-                if (reference == null)
-                {
-                    continue;
-                }
+            LimitRowHeight(row, limit);
+        }
+    }
 
-                var columnIndex = SheetContext.GetColumnIndex(reference);
-                var width = finalColumnWidths.GetValueOrDefault(columnIndex, 8d);
-                var lines = EstimateVisualLines(cell, width);
-                if (lines > maxLines)
-                {
-                    maxLines = lines;
-                }
+    // The widths have to be final by now.
+    void LimitRowHeight(Row row, RowHeightLimit limit)
+    {
+        double maxLines = 1;
+        foreach (var cell in row.Elements<Cell>())
+        {
+            var reference = cell.CellReference?.Value;
+            if (reference == null)
+            {
+                continue;
             }
 
-            if (maxLines > maxLinesAllowed)
+            var columnIndex = SheetContext.GetColumnIndex(reference);
+            var width = finalColumnWidths.GetValueOrDefault(columnIndex, 8d);
+            var lines = EstimateVisualLines(cell, width);
+            if (lines > maxLines)
             {
-                row.Height = (double)max;
-                row.CustomHeight = true;
+                maxLines = lines;
             }
+        }
+
+        if (maxLines > limit.Lines)
+        {
+            row.Height = (double)limit.Height;
+            row.CustomHeight = true;
         }
     }
 

@@ -27,7 +27,7 @@ public class BookBuilder
 
     public bool UseAlternatingRowColors { get; }
 
-    List<Func<SpreadsheetDocument, Cancel, Task>> actions = [];
+    List<Func<SpreadsheetDocument, StreamingSpreadsheetDocument?, Cancel, Task>> actions = [];
     public int? DefaultMinColumnWidth { get; }
     public int DefaultMaxColumnWidth { get; }
     public int? MaxRowHeight { get; }
@@ -161,7 +161,7 @@ public class BookBuilder
         var columns = new Columns<TModel>(inferValidationFromTypes);
         var builder = new SheetBuilder<TModel>(columns);
 
-        actions.Add((book, cancel) =>
+        actions.Add((book, streamed, cancel) =>
         {
             var renderer = new Renderer<TModel>(
                 name,
@@ -179,7 +179,7 @@ public class BookBuilder
                 Print = columns.PrintSettings
             };
 
-            return renderer.AddSheet(book, cancel);
+            return renderer.AddSheet(book, streamed, cancel);
         });
 
         return builder;
@@ -209,7 +209,7 @@ public class BookBuilder
         name = ResolveSheetName(name);
         var builder = new DictionarySheetBuilder();
 
-        actions.Add((book, cancel) =>
+        actions.Add((book, streamed, cancel) =>
         {
             var renderer = new Renderer<IReadOnlyDictionary<string, object?>>(
                 name,
@@ -226,7 +226,7 @@ public class BookBuilder
                 Print = builder.PrintSettings
             };
 
-            return renderer.AddSheet(book, cancel);
+            return renderer.AddSheet(book, streamed, cancel);
         });
 
         return builder;
@@ -254,7 +254,7 @@ public class BookBuilder
         name = ResolveSheetName(name);
         var builder = new TemplateSheetBuilder(inferValidationFromTypes);
 
-        actions.Add((book, cancel) =>
+        actions.Add((book, streamed, cancel) =>
         {
             var renderer = new Renderer<TemplateRow>(
                 name,
@@ -272,18 +272,23 @@ public class BookBuilder
                 Print = builder.PrintSettings
             };
 
-            return renderer.AddSheet(book, cancel);
+            return renderer.AddSheet(book, streamed, cancel);
         });
 
         return builder;
     }
 
-    public Task<SpreadsheetDocument> Build(Cancel cancel = default) =>
-        BuildOn(new MemoryStream(), cancel);
-
-    async Task<SpreadsheetDocument> BuildOn(Stream target, Cancel cancel)
+    public async Task<SpreadsheetDocument> Build(Cancel cancel = default)
     {
-        var document = SpreadsheetDocument.Create(target, SpreadsheetDocumentType.Workbook);
+        var document = SpreadsheetDocument.Create(new MemoryStream(), SpreadsheetDocumentType.Workbook);
+        await BuildOn(document, null, cancel);
+        return document;
+    }
+
+    // With somewhere to stream to, the worksheets are written there as they are rendered, and the
+    // document is left with none of their rows.
+    internal async Task BuildOn(SpreadsheetDocument document, StreamingSpreadsheetDocument? streamed, Cancel cancel)
+    {
         var workbookPart = document.AddWorkbookPart();
         // AddWorkbookPart takes no id, and the one the SDK picks is random. See RelationshipIds.
         document.ChangeIdOfPart(workbookPart, "rIdWorkbook");
@@ -292,7 +297,7 @@ public class BookBuilder
         foreach (var action in actions)
         {
             cancel.ThrowIfCancellationRequested();
-            await action(document, cancel);
+            await action(document, streamed, cancel);
         }
 
         ApplyStylesheet(workbookPart);
@@ -300,7 +305,6 @@ public class BookBuilder
         WriteSheetMetadata(workbookPart);
         WriteUserMetadata(workbookPart);
         WriteDocumentProperties(document);
-        return document;
     }
 
     void WriteDocumentProperties(SpreadsheetDocument document)
@@ -389,34 +393,20 @@ public class BookBuilder
         stylesPart.Stylesheet = StyleManager.BuildStylesheet();
     }
 
-    // A package is written to the stream it was created on when it is disposed, so that is all
-    // a save takes. These used to Clone the built document into a second package instead, which
-    // serialised every part once to build it and again to copy it.
-    //
-    // The package is disposed before the stream is handed on: left open it would still hold the
-    // stream, and a caller that goes on to edit the bytes - patching in a custom property, say -
-    // would be editing underneath a live package.
-    async Task<MemoryStream> BuildAndSave(Cancel cancel)
-    {
-        var memory = new MemoryStream();
-        var document = await BuildOn(memory, cancel);
-        document.Dispose();
-        memory.Position = 0;
-        return memory;
-    }
-
+    /// <summary>
+    /// Writes the workbook to <paramref name="stream"/> as its rows are read, without holding them
+    /// all. A stream that can be read and sought has its content replaced.
+    /// </summary>
+    /// <remarks>
+    /// A build that fails part way, such as when the data throws, can leave the start of a workbook
+    /// in the stream. To write all of it or nothing, use <see cref="ToMemoryStream"/> or
+    /// <see cref="ToBytes"/> and copy the result.
+    /// </remarks>
     public async Task ToStream(Stream stream, Cancel cancel = default)
     {
-        using var memory = await BuildAndSave(cancel);
-
-        // The workbook replaces what a stream holds, as it did when it was cloned into one. A
-        // stream that cannot be read was only ever written to from where it stood.
-        if (stream is { CanRead: true, CanSeek: true })
-        {
-            stream.SetLength(0);
-        }
-
-        await memory.CopyToAsync(stream, cancel);
+        await using var streamed = new StreamingSpreadsheetDocument(stream, leaveOpen: true);
+        await BuildOn(streamed.Document, streamed, cancel);
+        await streamed.CompleteAsync(cancel);
     }
 
     public async Task ToFile(string path, Cancel cancel = default)
@@ -427,10 +417,15 @@ public class BookBuilder
 
     public async Task<byte[]> ToBytes(Cancel cancel = default)
     {
-        using var memory = await BuildAndSave(cancel);
+        using var memory = await ToMemoryStream(cancel);
         return memory.ToArray();
     }
 
-    public Task<MemoryStream> ToMemoryStream(Cancel cancel = default) =>
-        BuildAndSave(cancel);
+    public async Task<MemoryStream> ToMemoryStream(Cancel cancel = default)
+    {
+        var memory = new MemoryStream();
+        await ToStream(memory, cancel);
+        memory.Position = 0;
+        return memory;
+    }
 }

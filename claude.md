@@ -35,6 +35,7 @@ When a Verify-based test produces a `*.received.{txt,png,xlsx}` file, rename it 
 ### Write side (`src/Excelsior/`)
 - `BookBuilder` — entry point; sheet registration, build orchestration, and stream/file output. Writes a custom XML metadata part to each workbook (`MetadataNamespace` const) recording `column index → property name` per sheet — this is what the reader uses for round-trip column resolution.
 - `Renderer` — writes headers and data rows to a sheet
+- `StreamingSpreadsheetDocument` / `StreamingWorksheet` (from OpenXmlKit) — what every save goes through. `Build` keeps the whole document as elements; a save writes each worksheet to the target as it is rendered, and copies the rest of the package in afterwards. See [Streamed saves](#streamed-saves).
 - `SheetBuilder` / `ISheetBuilder<TModel>` — fluent API for per-column write configuration (heading, order, width, render, cell style, format, validation, formulas)
 - `ColumnConfig` — holds per-column settings; `Columns` manages the ordered list
 - `CellStyle` / `StyleManager` — style container + dedup'd OpenXml stylesheet cache
@@ -44,6 +45,14 @@ When a Verify-based test produces a `*.received.{txt,png,xlsx}` file, rename it 
 - `TemplateSheetBuilder` — for emitting empty data-entry templates with explicit column declarations
 - Attributes: `ColumnAttribute`, `SplitAttribute`, `IgnoreAttribute`, `SheetModelAttribute` (in `Attributes/`)
 - Word generator: `Word/WordTableBuilder.cs`, `Word/WordTableRenderer.cs`
+
+#### Streamed saves
+
+- **`<cols>` precedes the rows, so when the widths are known decides how a sheet is written** (`Renderer.StartStreaming`). Every column has a `Width`: rows go straight out. Any is measured: rows are held as deflated xml until the last one (`holdRows`). Measured, with a max row height: the row elements have to be changed once the widths are known, so the sheet is built as a tree and written whole.
+- **A row that has been completed is gone** (`SheetContext.CompleteRow`). Anything that changes a row has to run before that, which is why the banner's height is set as the banner is created. Anything in the worksheet that precedes `sheetData` has to be in place before `StartStreaming` when the rows are not held. Changing it later throws when the sheet is completed.
+- **The document that is copied in after the worksheets has none of their rows.** Relationships, content types and every other part come from the Open XML SDK through it, so a new part needs nothing done here.
+- **The target is only written to with `WriteAsync`**, since ASP.NET Core refuses synchronous writes to a response. OpenXmlKit sees to that.
+- **A sheet with every width set numbers its styles in another order than `Build` does**, because its column styles are taken before its cells. `StreamedSaveTests` compares a save with `Build` part by part, resolving the styles in that case.
 
 ### Read side (`src/Excelsior/`)
 - `BookReader` — entry point; mirrors `BookBuilder.AddSheet`. `Convert(stream)` throws `ReadException` on failure; `TryConvert(stream)` returns a `ReadResult` (implicit `bool` + `ReadError[]`). Exception's `Errors` matches the result's `Errors`.
