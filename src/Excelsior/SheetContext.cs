@@ -11,7 +11,7 @@ public class SheetContext
     int lastColumnIndex = -1;
 
     // Where the rows go when the sheet is being streamed. SheetData stays empty then.
-    StreamedSheet? streamed;
+    StreamingWorksheet? streamed;
 
     // Column letters by column index, as far as this sheet has needed them.
     List<string> columnLetters = [];
@@ -45,7 +45,7 @@ public class SheetContext
     /// <summary>
     /// Sends every row from here on to <paramref name="sheet"/> rather than keeping it.
     /// </summary>
-    internal void StreamTo(StreamedSheet sheet) =>
+    internal void StreamTo(StreamingWorksheet sheet) =>
         streamed = sheet;
 
     /// <summary>
@@ -62,14 +62,14 @@ public class SheetContext
 
         var row = currentRow;
         currentRow = null;
-        return streamed.WriteRow(row, cancel);
+        return streamed.WriteRowAsync(row, cancel);
     }
 
     /// <summary>
     /// Called once everything else in the worksheet of a streamed sheet is in place.
     /// </summary>
     internal Task Complete(Cancel cancel) =>
-        streamed!.Complete(cancel);
+        streamed!.CompleteAsync(cancel);
 
     /// <summary>
     /// A new cell. What it holds is added with <c>AppendChild</c>, not through the typed setters

@@ -99,7 +99,10 @@ public class StreamedSaveTests
         using var built = new MemoryStream();
         // What Build does, on a stream that can be read after. Cloning what Build returns would
         // reorder the relationships and rename parts.
-        (await Everything(widths, maxRowHeight).BuildOn(built, null, default)).Dispose();
+        using (var document = SpreadsheetDocument.Create(built, SpreadsheetDocumentType.Workbook))
+        {
+            await Everything(widths, maxRowHeight).BuildOn(document, null, default);
+        }
 
         using var saved = await Everything(widths, maxRowHeight).ToMemoryStream();
 

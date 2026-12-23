@@ -52,7 +52,7 @@ class Renderer<TModel>(
     Dictionary<int, double> finalColumnWidths = [];
     Dictionary<int, uint> columnLevelStyles = [];
 
-    internal async Task AddSheet(SpreadsheetDocument book, StreamedBook? streamed, Cancel cancel)
+    internal async Task AddSheet(SpreadsheetDocument book, StreamingSpreadsheetDocument? streamed, Cancel cancel)
     {
         ValidateFormulaColumnWidths();
         ThrowIfUnrepresentableDatesNotSet();
@@ -122,7 +122,7 @@ class Renderer<TModel>(
         }
         else if (streamed != null)
         {
-            await streamed.WriteSheet(sheet.WorksheetPart, cancel);
+            await streamed.StartWorksheet(sheet.WorksheetPart).CompleteAsync(cancel);
         }
     }
 
@@ -138,7 +138,7 @@ class Renderer<TModel>(
     // is measured it is after the last row, so the rows are held as xml until then. Limiting the
     // height of a row needs the widths too, and the row as elements to change, so a sheet that
     // measures widths and limits heights is not streamed at all.
-    void StartStreaming(SheetContext sheet, StreamedBook? streamed, RowHeightLimit? heightLimit)
+    void StartStreaming(SheetContext sheet, StreamingSpreadsheetDocument? streamed, RowHeightLimit? heightLimit)
     {
         if (streamed == null)
         {
@@ -148,11 +148,11 @@ class Renderer<TModel>(
         if (!measureWidths)
         {
             WriteColumns(sheet);
-            sheet.StreamTo(streamed.StartSheet(sheet.WorksheetPart));
+            sheet.StreamTo(streamed.StartWorksheet(sheet.WorksheetPart));
         }
         else if (heightLimit == null)
         {
-            sheet.StreamTo(streamed.StartHeldSheet(sheet.WorksheetPart));
+            sheet.StreamTo(streamed.StartWorksheet(sheet.WorksheetPart, holdRows: true));
         }
     }
 

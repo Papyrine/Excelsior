@@ -1,5 +1,3 @@
-using System.IO.Packaging;
-
 namespace Excelsior;
 
 public class BookBuilder
@@ -29,7 +27,7 @@ public class BookBuilder
 
     public bool UseAlternatingRowColors { get; }
 
-    List<Func<SpreadsheetDocument, StreamedBook?, Cancel, Task>> actions = [];
+    List<Func<SpreadsheetDocument, StreamingSpreadsheetDocument?, Cancel, Task>> actions = [];
     public int? DefaultMinColumnWidth { get; }
     public int DefaultMaxColumnWidth { get; }
     public int? MaxRowHeight { get; }
@@ -280,20 +278,17 @@ public class BookBuilder
         return builder;
     }
 
-    public Task<SpreadsheetDocument> Build(Cancel cancel = default) =>
-        BuildOn(new MemoryStream(), null, cancel);
-
-    // With somewhere to stream to, the worksheets are written there as they are rendered and the
-    // document returned has none of their rows.
-    internal async Task<SpreadsheetDocument> BuildOn(Stream target, StreamedBook? streamed, Cancel cancel)
+    public async Task<SpreadsheetDocument> Build(Cancel cancel = default)
     {
-        var document = SpreadsheetDocument.Create(target, SpreadsheetDocumentType.Workbook);
-        if (streamed != null)
-        {
-            // Only read back, by StreamedBook.Complete, which compresses what it copies.
-            document.CompressionOption = CompressionOption.NotCompressed;
-        }
+        var document = SpreadsheetDocument.Create(new MemoryStream(), SpreadsheetDocumentType.Workbook);
+        await BuildOn(document, null, cancel);
+        return document;
+    }
 
+    // With somewhere to stream to, the worksheets are written there as they are rendered, and the
+    // document is left with none of their rows.
+    internal async Task BuildOn(SpreadsheetDocument document, StreamingSpreadsheetDocument? streamed, Cancel cancel)
+    {
         var workbookPart = document.AddWorkbookPart();
         // AddWorkbookPart takes no id, and the one the SDK picks is random. See RelationshipIds.
         document.ChangeIdOfPart(workbookPart, "rIdWorkbook");
@@ -310,7 +305,6 @@ public class BookBuilder
         WriteSheetMetadata(workbookPart);
         WriteUserMetadata(workbookPart);
         WriteDocumentProperties(document);
-        return document;
     }
 
     void WriteDocumentProperties(SpreadsheetDocument document)
@@ -410,13 +404,9 @@ public class BookBuilder
     /// </remarks>
     public async Task ToStream(Stream stream, Cancel cancel = default)
     {
-        using var streamed = new StreamedBook(stream);
-        using var package = new MemoryStream();
-        var document = await BuildOn(package, streamed, cancel);
-        // A package is written to the stream it was created on when it is disposed.
-        document.Dispose();
-        package.Position = 0;
-        await streamed.Complete(package, cancel);
+        await using var streamed = new StreamingSpreadsheetDocument(stream, leaveOpen: true);
+        await BuildOn(streamed.Document, streamed, cancel);
+        await streamed.CompleteAsync(cancel);
     }
 
     public async Task ToFile(string path, Cancel cancel = default)
