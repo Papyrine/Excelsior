@@ -1,5 +1,3 @@
-using System.Globalization;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
 // Excel shows nothing before 1900-01-01 as a date. Such a date was written as its OADate anyway,

@@ -1,4 +1,3 @@
-using System.Globalization;
 using DocumentFormat.OpenXml.Wordprocessing;
 using XlCell = DocumentFormat.OpenXml.Spreadsheet.Cell;
 using XlRow = DocumentFormat.OpenXml.Spreadsheet.Row;
