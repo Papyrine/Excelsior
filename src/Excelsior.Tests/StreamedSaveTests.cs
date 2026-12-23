@@ -223,7 +223,7 @@ public class StreamedSaveTests
         using var stream = new MemoryStream();
         stream.Write([1, 2, 3]);
 
-        await Assert.That(async () => await builder.ToStream(stream)).ThrowsExactly<InvalidOperationException>();
+        await Assert.That(() => builder.ToStream(stream)).ThrowsExactly<InvalidOperationException>();
 
         await Assert.That(stream.ToArray().SequenceEqual(new byte[] {1, 2, 3})).IsTrue();
     }
@@ -246,7 +246,7 @@ public class StreamedSaveTests
         SetWidths(builder.AddSheet(Data()));
         using var stream = new MemoryStream();
 
-        await Assert.That(async () => await builder.ToStream(stream)).ThrowsExactly<InvalidOperationException>();
+        await Assert.That(() => builder.ToStream(stream)).ThrowsExactly<InvalidOperationException>();
 
         await Assert.That(stream.Length).IsGreaterThan(0);
         await Assert.That(() => new ZipArchive(stream, ZipArchiveMode.Read)).Throws<InvalidDataException>();

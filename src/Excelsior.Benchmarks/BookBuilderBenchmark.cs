@@ -26,7 +26,7 @@ public class BookBuilderBenchmark
     public bool Widths { get; set; }
 
     [Benchmark]
-    public async Task ToStream()
+    public Task ToStream()
     {
         var builder = new BookBuilder();
         var sheet = builder.AddSheet(Generate());
@@ -42,7 +42,7 @@ public class BookBuilderBenchmark
             sheet.Width(_ => _.Note, 40);
         }
 
-        await builder.ToStream(Stream.Null);
+        return builder.ToStream(Stream.Null);
     }
 
     IEnumerable<Model> Generate()
