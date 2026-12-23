@@ -71,6 +71,11 @@ public class SheetContext
     internal Task Complete(Cancel cancel) =>
         streamed!.Complete(cancel);
 
+    /// <summary>
+    /// A new cell. What it holds is added with <c>AppendChild</c>, not through the typed setters
+    /// such as <c>CellValue</c>: a cell is only ever given one child, so there is no order to look
+    /// up, and looking it up was a fifth of what a save allocated.
+    /// </summary>
     internal Cell GetCell(int rowIndex, int columnIndex)
     {
         if (rowIndex != currentRowIndex)

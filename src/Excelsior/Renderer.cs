@@ -503,6 +503,10 @@ class Renderer<TModel>(
             columnIndexesByName[columns[i].Name] = i;
         }
 
+        // Every cell with no callback to style it. A callback can keep the style it is given, so a
+        // cell with one gets its own.
+        var sharedStyle = new CellStyle();
+
         var itemIndex = 0;
         await foreach (var item in data.WithCancellation(cancel))
         {
@@ -512,15 +516,21 @@ class Renderer<TModel>(
             {
                 var column = columns[columnIndex];
                 var cell = sheet.GetCell(rowIndex, columnIndex);
-                var style = new CellStyle
+                CellStyle style;
+                if (bookBuilder.GlobalStyle == null &&
+                    column.CellStyle == null)
                 {
-                    Alignment =
-                    {
-                        Horizontal = HorizontalAlignmentValues.Left,
-                        Vertical = VerticalAlignmentValues.Top,
-                        WrapText = true
-                    }
-                };
+                    style = sharedStyle;
+                    style.Reset();
+                }
+                else
+                {
+                    style = new();
+                }
+
+                style.Alignment.Horizontal = HorizontalAlignmentValues.Left;
+                style.Alignment.Vertical = VerticalAlignmentValues.Top;
+                style.Alignment.WrapText = true;
                 if (bookBuilder.IsProtected)
                 {
                     style.Locked = column.Locked ?? false;
@@ -676,17 +686,17 @@ class Renderer<TModel>(
                 // Excel's spec for t="b" cells requires "1"/"0"; OpenXml's CellValue(bool)
                 // ctor writes "true"/"false" (XmlConvert.ToString), which Excel itself
                 // tolerates but downstream readers (and formulas like COUNTIF) may not.
-                cell.CellValue = new(b ? "1" : "0");
+                cell.AppendChild(new CellValue(b ? "1" : "0"));
                 break;
             case DateTime dt:
-                cell.CellValue = new(ExcelDate.ToSerial(dt).ToString(CultureInfo.InvariantCulture));
+                cell.AppendChild(new CellValue(ExcelDate.ToSerial(dt).ToString(CultureInfo.InvariantCulture)));
                 break;
             case double d:
-                cell.CellValue = new(d.ToString(CultureInfo.InvariantCulture));
+                cell.AppendChild(new CellValue(d.ToString(CultureInfo.InvariantCulture)));
                 break;
             default:
                 cell.DataType = CellValues.InlineString;
-                cell.InlineString = new(BuildText(value.ToString() ?? ""));
+                cell.AppendChild(new InlineString(BuildText(value.ToString() ?? "")));
                 break;
         }
     }
@@ -694,7 +704,7 @@ class Renderer<TModel>(
     static void SetCellFormula(Cell cell, string formula)
     {
         var text = formula.StartsWith('=') ? formula[1..] : formula;
-        cell.CellFormula = new(text);
+        cell.AppendChild(new CellFormula(text));
     }
 
     static void SetCellValue(Cell cell, string value) =>
@@ -724,14 +734,14 @@ class Renderer<TModel>(
             inlineString.Append(new Run(BuildText(items[i])));
         }
 
-        cell.InlineString = inlineString;
+        cell.AppendChild(inlineString);
     }
 
     static void SetCellLink(Cell cell, SheetContext sheet, CellStyle style, Link link)
     {
         var display = link.Text ?? link.Url;
         cell.DataType = CellValues.InlineString;
-        cell.InlineString = new(BuildText(display));
+        cell.AppendChild(new InlineString(BuildText(display)));
 
         var rel = sheet.WorksheetPart.AddHyperlinkRelationship(new(link.Url, UriKind.RelativeOrAbsolute), true, sheet.RelationshipIds.Next("rIdLink"));
         var hyperlinks = sheet.Worksheet.GetFirstChild<Hyperlinks>();
@@ -779,7 +789,7 @@ class Renderer<TModel>(
                     BuildText(items[i])));
         }
 
-        cell.InlineString = inlineString;
+        cell.AppendChild(inlineString);
 
         if (hyperlinkUrl == null)
         {

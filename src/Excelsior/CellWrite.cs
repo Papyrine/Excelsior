@@ -3,7 +3,7 @@ static class CellWrite
     public static void String(Cell cell, string value)
     {
         cell.DataType = CellValues.InlineString;
-        cell.InlineString = new(BuildText(value));
+        cell.AppendChild(new InlineString(BuildText(value)));
     }
 
     public static void Html(Cell cell, string value) =>
