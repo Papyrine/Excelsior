@@ -460,9 +460,9 @@
     {
         using var document = await builder.Build();
         var worksheet = document.WorkbookPart!.WorksheetParts.First().Worksheet!;
-        var columns = worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Columns>()!;
+        var columns = worksheet.GetFirstChild<OfficeOpenXml.Spreadsheet.Columns>()!;
         return columns
-            .Elements<DocumentFormat.OpenXml.Spreadsheet.Column>()
+            .Elements<OfficeOpenXml.Spreadsheet.Column>()
             .Select(_ => _.Width!.Value)
             .ToArray();
     }

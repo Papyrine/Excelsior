@@ -37,7 +37,7 @@ file static class ProductRowReaderRegistration
   internal static void Register() =>
     GeneratedRowReaders.Register<global::Product>(ReadRow, new string[] { "Id", "Price", "Name", "Sku" });
 
-  static global::Product ReadRow(global::DocumentFormat.OpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
+  static global::Product ReadRow(global::OfficeOpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
   {
     var instance = new global::Product()
     {

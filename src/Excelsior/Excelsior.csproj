@@ -5,9 +5,8 @@
     <PackageReadmeFile>nuget-readme.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="DocumentFormat.OpenXml" />
-    <PackageReference Include="OpenXmlKit" />
-    <PackageReference Include="OpenXmlHtml" />
+    <PackageReference Include="OfficeOpenXml" />
+    <PackageReference Include="OfficeOpenXml.Html" />
     <PackageReference Include="Polyfill" PrivateAssets="all" />
     <PackageReference Include="ProjectDefaults" PrivateAssets="all" />
     <PackageReference Include="SponsorCheck" PrivateAssets="all" />

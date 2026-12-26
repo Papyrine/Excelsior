@@ -8,19 +8,18 @@ global using System.Reflection;
 global using System.Runtime.CompilerServices;
 global using System.Text.Json;
 global using System.Xml.Linq;
-global using DocumentFormat.OpenXml;
-global using DocumentFormat.OpenXml.Packaging;
-global using DocumentFormat.OpenXml.Spreadsheet;
+global using OfficeOpenXml;
+global using OfficeOpenXml.Packaging;
+global using OfficeOpenXml.Spreadsheet;
 global using Excelsior;
 global using JetBrains.Annotations;
-global using OpenXmlKit;
-global using OpenXmlKit.Streaming;
-// Colour is the one thing wanted out of OpenXmlKit.Word, and Color here is already the
+global using OfficeOpenXml.Streaming;
+// Colour is the one thing wanted out of OfficeOpenXml.Word, and Color here is already the
 // spreadsheet one.
-global using KitColor = OpenXmlKit.Word.Color;
-global using OpenXmlHtml;
-global using Cell = DocumentFormat.OpenXml.Spreadsheet.Cell;
+global using KitColor = OfficeOpenXml.Word.Color;
+global using OfficeOpenXml.Html;
+global using Cell = OfficeOpenXml.Spreadsheet.Cell;
 global using CellStyle = Excelsior.CellStyle;
-global using Color = DocumentFormat.OpenXml.Spreadsheet.Color;
-global using Column = DocumentFormat.OpenXml.Spreadsheet.Column;
-global using Font = DocumentFormat.OpenXml.Spreadsheet.Font;
+global using Color = OfficeOpenXml.Spreadsheet.Color;
+global using Column = OfficeOpenXml.Spreadsheet.Column;
+global using Font = OfficeOpenXml.Spreadsheet.Font;

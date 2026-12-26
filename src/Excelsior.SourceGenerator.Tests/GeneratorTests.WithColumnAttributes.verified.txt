@@ -59,7 +59,7 @@ file static class EmployeeRowReaderRegistration
   internal static void Register() =>
     GeneratedRowReaders.Register<global::Employee>(ReadRow, new string[] { "Id", "Name", "Email", "HireDate", "Notes", "Department", "Age" });
 
-  static global::Employee ReadRow(global::DocumentFormat.OpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
+  static global::Employee ReadRow(global::OfficeOpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
   {
     var instance = new global::Employee();
     instance.Id = global::Excelsior.ExcelsiorReaders.ReadInt(cells[0], sharedStrings, 0, onError);

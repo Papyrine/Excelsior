@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeOpenXml.Spreadsheet;
 using CellStyle = Excelsior.CellStyle;
 
 public class CellStyleTests

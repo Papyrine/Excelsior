@@ -32,7 +32,7 @@ file static class ModelsEmployeeRowReaderRegistration
   internal static void Register() =>
     GeneratedRowReaders.Register<global::Models.Employee>(ReadRow, new string[] { "Email", "Age" });
 
-  static global::Models.Employee ReadRow(global::DocumentFormat.OpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
+  static global::Models.Employee ReadRow(global::OfficeOpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
   {
     return new global::Models.Employee(global::Excelsior.ExcelsiorReaders.ReadString(cells[0], sharedStrings), global::Excelsior.ExcelsiorReaders.ReadInt(cells[1], sharedStrings, 1, onError));
   }
@@ -185,7 +185,7 @@ file static class ModelsProductRowReaderRegistration
   internal static void Register() =>
     GeneratedRowReaders.Register<global::Models.Product>(ReadRow, new string[] { "Name", "Price" });
 
-  static global::Models.Product ReadRow(global::DocumentFormat.OpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
+  static global::Models.Product ReadRow(global::OfficeOpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
   {
     return new global::Models.Product(global::Excelsior.ExcelsiorReaders.ReadString(cells[0], sharedStrings), global::Excelsior.ExcelsiorReaders.ReadDecimal(cells[1], sharedStrings, 1, onError));
   }

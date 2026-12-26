@@ -3,7 +3,7 @@
 [![Build status](https://github.com/Papyrine/Excelsior/actions/workflows/build.yml/badge.svg)](https://github.com/Papyrine/Excelsior/actions/workflows/build.yml)
 [![NuGet Status](https://img.shields.io/nuget/v/Excelsior.svg?label=Excelsior)](https://www.nuget.org/packages/Excelsior/)
 
-Excelsior is a Excel spreadsheet generation library with a distinctive data-driven approach. Uses [DocumentFormat.OpenXml](https://github.com/dotnet/Open-XML-SDK) for spreadsheet creation and [OpenXmlHtml](https://github.com/Papyrine/OpenXmlHtml) for HTML cell rendering.
+Excelsior is a Excel spreadsheet generation library with a distinctive data-driven approach. Uses [OfficeOpenXml](https://github.com/Papyrine/OfficeOpenXml) for spreadsheet creation and [OfficeOpenXml.Html](https://github.com/Papyrine/OfficeOpenXml/blob/main/docs/Html.md) for HTML cell rendering.
 
 **See [Milestones](../../milestones?state=closed) for release notes.**
 
@@ -1555,7 +1555,7 @@ builder.AddSheet(data);
 
 ### HTML Cells
 
-A column can be marked as HTML so its string values are parsed and rendered as rich text via [OpenXmlHtml](https://github.com/SimonCropp/OpenXmlHtml).
+A column can be marked as HTML so its string values are parsed and rendered as rich text via [OfficeOpenXml.Html](https://github.com/Papyrine/OfficeOpenXml/blob/main/docs/Html.md).
 
 There are four equivalent ways to opt in:
 

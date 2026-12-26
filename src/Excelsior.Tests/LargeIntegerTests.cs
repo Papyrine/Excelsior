@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeOpenXml.Spreadsheet;
 
 // A numeric cell is a double. Past 2^53 a double cannot hold every integer, so one written as a
 // number came back as its neighbour: 9007199254740993 as 9007199254740992.

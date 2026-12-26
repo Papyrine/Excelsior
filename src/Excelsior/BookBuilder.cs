@@ -48,7 +48,7 @@ public class BookBuilder
 
     // Custom XML part that maps each sheet's column index to the originating C# property name.
     // Any OOXML reader that walks <sheet name="..."><column index="N" property="..."/></sheet>
-    // can pick this up — Verify.OpenXml does so automatically and surfaces it on ColumnInfo.Metadata.
+    // can pick this up — Verify.OfficeOpenXml does so automatically and surfaces it on ColumnInfo.Metadata.
     internal const string MetadataNamespace = "https://github.com/Papyrine/Excelsior/columnMetadata/v1";
     internal const string UserMetadataNamespace = "https://github.com/Papyrine/Excelsior/userMetadata/v1";
 
@@ -292,7 +292,8 @@ public class BookBuilder
         var workbookPart = document.AddWorkbookPart();
         // AddWorkbookPart takes no id, and the one the SDK picks is random. See RelationshipIds.
         document.ChangeIdOfPart(workbookPart, "rIdWorkbook");
-        var book = workbookPart.Workbook = new(new Sheets());
+        // The view of every sheet refers to a workbook view by index, so there has to be one.
+        var book = workbookPart.Workbook = new(new BookViews(new WorkbookView()), new Sheets());
 
         foreach (var action in actions)
         {

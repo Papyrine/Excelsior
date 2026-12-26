@@ -1,4 +1,4 @@
-﻿using DocumentFormat.OpenXml.Wordprocessing;
+﻿using OfficeOpenXml.Wordprocessing;
 
 public class WordRowMergeTests
 {

@@ -1,5 +1,5 @@
 // A part or relationship added without an id is given a random one by the Open XML SDK, which
-// lands in the .rels file and in the xml that refers to it. Verify.OpenXml rewrites relationship
+// lands in the .rels file and in the xml that refers to it. Verify.OfficeOpenXml rewrites relationship
 // ids before comparing, so a snapshot cannot catch one: only building twice can.
 public class DeterministicPartIdTests
 {

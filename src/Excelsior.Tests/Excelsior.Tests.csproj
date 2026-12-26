@@ -13,7 +13,7 @@
     <PackageReference Include="Verify" />
     <PackageReference Include="TUnit" />
     <Using Include="TUnit.Assertions.Enums" />
-    <PackageReference Include="Verify.OpenXML" />
+    <PackageReference Include="Verify.OfficeOpenXml" />
     <PackageReference Include="Morph.Skia" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="NaughtyStrings" />

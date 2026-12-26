@@ -1,6 +1,6 @@
 # Excelsior
 
-Excelsior is an Excel spreadsheet generation library with a distinctive data-driven approach. Uses [DocumentFormat.OpenXml](https://github.com/dotnet/Open-XML-SDK) for spreadsheet creation and [OpenXmlHtml](https://github.com/Papyrine/OpenXmlHtml) for HTML cell rendering.
+Excelsior is an Excel spreadsheet generation library with a distinctive data-driven approach. Uses [OfficeOpenXml](https://github.com/Papyrine/OfficeOpenXml) for spreadsheet creation and [OfficeOpenXml.Html](https://github.com/Papyrine/OfficeOpenXml/blob/main/docs/Html.md) for HTML cell rendering.
 
 ## Usage
 

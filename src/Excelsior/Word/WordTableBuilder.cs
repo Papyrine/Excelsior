@@ -147,7 +147,7 @@ public class WordTableBuilder<TModel>(
     /// Throws when the table would have more than 63 columns: Word holds no more than that in a
     /// table and does not open a document with a wider one.
     /// </remarks>
-    public DocumentFormat.OpenXml.Wordprocessing.Table Build(MainDocumentPart? mainPart = null) =>
+    public OfficeOpenXml.Wordprocessing.Table Build(MainDocumentPart? mainPart = null) =>
         WordTableRenderer<TModel>.Build(
             data,
             columns.OrderedColumns(),

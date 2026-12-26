@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeOpenXml.Wordprocessing;
 
 // A render installed for one enum type is what the Excel writer puts in the cell. The reader and
 // the Word table renderer both went to the global enum render instead, so the reader could not

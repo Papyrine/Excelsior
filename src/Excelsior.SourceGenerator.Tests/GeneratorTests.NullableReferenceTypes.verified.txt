@@ -34,7 +34,7 @@ file static class EmployeeRowReaderRegistration
   internal static void Register() =>
     GeneratedRowReaders.Register<global::Employee>(ReadRow, new string[] { "Name", "Nickname" });
 
-  static global::Employee ReadRow(global::DocumentFormat.OpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
+  static global::Employee ReadRow(global::OfficeOpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
   {
     return new global::Employee()
     {

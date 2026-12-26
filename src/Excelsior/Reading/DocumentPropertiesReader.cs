@@ -1,4 +1,4 @@
-using CustomProps = DocumentFormat.OpenXml.CustomProperties;
+using CustomProps = OfficeOpenXml.CustomProperties;
 
 /// <summary>
 /// Reads the user-defined entries from a workbook's custom properties part

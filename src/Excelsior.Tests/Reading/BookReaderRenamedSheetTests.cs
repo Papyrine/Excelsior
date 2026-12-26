@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeOpenXml.Spreadsheet;
 
 // The metadata that maps columns to properties, and says a sheet has a banner, is keyed by the
 // name the sheet was written under. Rename the tab and it was no longer found: the banner row

@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeOpenXml.Spreadsheet;
 
 // A save streams its worksheets, and Build makes the whole document as elements. What they produce
 // has to be the same workbook.
@@ -176,7 +176,7 @@ public class StreamedSaveTests
             .WorksheetParts
             .Single()
             .Worksheet!
-            .Descendants<DocumentFormat.OpenXml.Spreadsheet.Row>()
+            .Descendants<OfficeOpenXml.Spreadsheet.Row>()
             .Count();
         await Assert.That(rowCount).IsEqualTo(20_001);
     }

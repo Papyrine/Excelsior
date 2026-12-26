@@ -32,7 +32,7 @@ file static class GroupARowRowReaderRegistration
   internal static void Register() =>
     GeneratedRowReaders.Register<global::GroupA.Row>(ReadRow, new string[] { "Name", "Age" });
 
-  static global::GroupA.Row ReadRow(global::DocumentFormat.OpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
+  static global::GroupA.Row ReadRow(global::OfficeOpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
   {
     return new global::GroupA.Row(global::Excelsior.ExcelsiorReaders.ReadString(cells[0], sharedStrings), global::Excelsior.ExcelsiorReaders.ReadInt(cells[1], sharedStrings, 1, onError));
   }
@@ -185,7 +185,7 @@ file static class GroupBRowRowReaderRegistration
   internal static void Register() =>
     GeneratedRowReaders.Register<global::GroupB.Row>(ReadRow, new string[] { "Email", "Salary" });
 
-  static global::GroupB.Row ReadRow(global::DocumentFormat.OpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
+  static global::GroupB.Row ReadRow(global::OfficeOpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
   {
     return new global::GroupB.Row(global::Excelsior.ExcelsiorReaders.ReadString(cells[0], sharedStrings), global::Excelsior.ExcelsiorReaders.ReadDecimal(cells[1], sharedStrings, 1, onError));
   }

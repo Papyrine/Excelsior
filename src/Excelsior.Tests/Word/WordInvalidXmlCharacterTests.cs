@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeOpenXml.Wordprocessing;
 
 // A control character XML has no way to hold - a vertical tab pasted in from elsewhere, say -
 // is stripped on the way into a spreadsheet cell. A Word table wrote it as it came, and saving

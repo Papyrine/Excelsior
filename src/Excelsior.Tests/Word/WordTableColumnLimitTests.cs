@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeOpenXml.Wordprocessing;
 
 // Word holds at most 63 columns in a table and does not open a document with a wider one. The
 // schema allows such a table, so the build is the only place left to say so.
@@ -193,8 +193,8 @@ public class WordTableColumnLimitTests
 
         using var document = SpreadsheetDocument.Open(stream, false);
         var headerRow = document.WorkbookPart!.WorksheetParts.Single().Worksheet!
-            .Descendants<DocumentFormat.OpenXml.Spreadsheet.Row>()
+            .Descendants<OfficeOpenXml.Spreadsheet.Row>()
             .First();
-        await Assert.That(headerRow.Elements<DocumentFormat.OpenXml.Spreadsheet.Cell>().Count()).IsEqualTo(70);
+        await Assert.That(headerRow.Elements<OfficeOpenXml.Spreadsheet.Cell>().Count()).IsEqualTo(70);
     }
 }

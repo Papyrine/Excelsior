@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeOpenXml.Spreadsheet;
 
 // Excel opens a workbook with more than one selected tab as a group, and an edit made to one
 // sheet then lands on every one of them. So only the first sheet is selected.

@@ -1,6 +1,6 @@
-using DocumentFormat.OpenXml.Wordprocessing;
-using XlCell = DocumentFormat.OpenXml.Spreadsheet.Cell;
-using XlRow = DocumentFormat.OpenXml.Spreadsheet.Row;
+using OfficeOpenXml.Wordprocessing;
+using XlCell = OfficeOpenXml.Spreadsheet.Cell;
+using XlRow = OfficeOpenXml.Spreadsheet.Row;
 
 [NotInParallel]
 public class CultureFormatting

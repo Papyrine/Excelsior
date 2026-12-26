@@ -32,7 +32,7 @@ file static class DocRowReaderRegistration
   internal static void Register() =>
     GeneratedRowReaders.Register<global::Doc>(ReadRow, new string[] { "Name", "Perms" });
 
-  static global::Doc ReadRow(global::DocumentFormat.OpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
+  static global::Doc ReadRow(global::OfficeOpenXml.Spreadsheet.Cell?[] cells, string?[]? sharedStrings, global::System.Action<int, string> onError)
   {
     return new global::Doc(global::Excelsior.ExcelsiorReaders.ReadString(cells[0], sharedStrings), global::Excelsior.ExcelsiorReaders.ReadEnum<global::Permissions>(cells[1], sharedStrings, 1, onError));
   }

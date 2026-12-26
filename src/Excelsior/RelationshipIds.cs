@@ -11,7 +11,7 @@ namespace Excelsior;
 /// An instance reads the ids of the owner once and remembers the ones it hands out, which is what
 /// keeps a table or sheet of thousands of links from rereading them for each one. It does not see
 /// an id something else adds after that first read, so an instance lasts one render, and the
-/// prefixes used here (<c>rId</c> and a name) are ones OpenXmlHtml, which adds relationships for
+/// prefixes used here (<c>rId</c> and a name) are ones OfficeOpenXml.Html, which adds relationships for
 /// html cells during a render, does not use.
 /// </remarks>
 class RelationshipIds(OpenXmlPartContainer owner)

@@ -1,5 +1,5 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeOpenXml.Packaging;
+using OfficeOpenXml.Spreadsheet;
 
 [NotInParallel]
 public class ValueRendererForBool

@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeOpenXml.Wordprocessing;
 
 // See DeterministicPartIdTests: a relationship id the SDK is left to pick is random, and a
 // snapshot cannot show it.

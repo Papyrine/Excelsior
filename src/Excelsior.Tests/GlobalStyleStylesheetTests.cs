@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeOpenXml.Spreadsheet;
 
 // With a global style each cell was given a style index twice: once as it was written, and again
 // after the global style had been applied to it. The first registered a format no cell kept.

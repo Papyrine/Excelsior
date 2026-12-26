@@ -1,6 +1,6 @@
-using DocumentFormat.OpenXml.VariantTypes;
-using CustomProps = DocumentFormat.OpenXml.CustomProperties;
-using ExtendedProps = DocumentFormat.OpenXml.ExtendedProperties;
+using OfficeOpenXml.VariantTypes;
+using CustomProps = OfficeOpenXml.CustomProperties;
+using ExtendedProps = OfficeOpenXml.ExtendedProperties;
 
 /// <summary>
 /// Applies a <see cref="BookProperties"/> to a <see cref="SpreadsheetDocument"/>:
